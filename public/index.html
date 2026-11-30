@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Login - Yomin STS Vending System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff9a00"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="logo-icon.png">
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<section id="login"><form id="f" novalidate>
+<img class="lg" src="logo.png" alt="Yomin logo"><h1>Login</h1>
+<label for="c">CompanyName</label><input id="c" name="company" autocomplete="organization" autocapitalize="none" spellcheck="false" required>
+<label for="u">UserName</label><input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+<label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+<div id="e" role="alert" aria-live="polite"></div><button class="go" type="submit">Sign in</button>
+<div class="tag">Professional Manufacturer of Smart Meters.<br>Energy, Gas, Water, PAYG Solar Meter<br>Smart Prepayment and AMI System Solution Provider</div>
+</form></section>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+if (STS.hasToken()) location.replace("topup.html");
+const err = document.getElementById("e");
+err.textContent = sessionStorage.getItem("sts_msg") || "";
+sessionStorage.removeItem("sts_msg");
+document.getElementById("f").onsubmit = async event => {
+  event.preventDefault();
+  const company = document.getElementById("c").value.trim();
+  const username = document.getElementById("u").value.trim();
+  const password = document.getElementById("p").value;
+  const button = event.target.querySelector("button");
+  err.textContent = "";
+  if (!company || !username || !password) { err.textContent = "Enter company name, user name and password."; return; }
+  button.disabled = true;
+  button.textContent = "Signing in…";
+  const message = await STS.login(company, username, password);
+  if (message) {
+    err.textContent = message;
+    button.disabled = false;
+    button.textContent = "Sign in";
+    return;
+  }
+  location.href = "topup.html";
+};
+document.getElementById("c").focus();
+</script>
+</body></html>

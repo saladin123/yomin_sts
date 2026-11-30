@@ -1,0 +1,6 @@
+{
+  "appId": "com.yominelectric.sts",
+  "appName": "Yomin STS",
+  "webDir": "public",
+  "server": { "androidScheme": "https" }
+}
