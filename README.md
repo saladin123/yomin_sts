@@ -160,4 +160,12 @@ npm test
 Covers input validation, pricing/VAT maths and token formatting. The suite uses the built-in
 `node:test` runner, so it needs no dependencies and no database.
 
+Against a deployment, run the end-to-end smoke test - it checks health, login, session enforcement, a
+library save round trip, conflict detection and vending:
+
+``bash
+STS_PASSWORD=your-admin-password npm run smoke -- https://your-project.vercel.app
+``
+
+
 
