@@ -17,9 +17,10 @@ public/                 website (static, one HTML file per page)
   meters.html prices.html customers.html districts.html stations.html accounts.html
                           Library Center, one page per library
   reports.html            sales report
+  guide.html              how to use it and how to install it
   advanced.html           system status
   password.html           change password
-  assets/app.js           shared code (API calls, menu, tables, dialogs, CSV)
+  assets/app.js           shared code (API calls, layout, tables, dialogs, CSV)
   assets/style.css        shared styles
   assets/config.js        API address (only needed for the Android app)
 scripts/dev.js          local development server (static + API, no extra dependencies)
@@ -27,8 +28,23 @@ test/                   unit tests (node:test, no dependencies)
 vercel.json             output directory + security headers
 ```
 
-All pages share the top menu and the left menu. Every page except `index.html` sends you back to the
-login screen when there is no session.
+All pages share the same shell. Every page except `index.html` sends you back to the login screen when
+there is no session.
+
+## Two layouts, one code base
+
+The frontend adapts to the screen instead of serving two builds:
+
+| | Desktop (861px and wider) | Phone (860px and narrower) |
+|---|---|---|
+| Navigation | top bar with all centres, left rail | app bar with a drawer, bottom tab bar |
+| Libraries | data table with a toolbar and pager | cards with search, a `＋` button and an action sheet |
+| Vending | pick a row, then `Sell by amount` / `Sell by units` in the rail | tap a customer card, choose in a bottom sheet |
+| Dialogs | centred dialog | bottom sheet |
+| Editing | double-click a row | tap a card, then `⋯` → Edit |
+
+Both layouts talk to the same API and share the same code path; only the markup and CSS differ, so a
+tablet resize swaps layouts without losing the page.
 
 ## Local development
 
@@ -105,6 +121,12 @@ Everything except `/api/health` and `/api/login` needs `Authorization: Bearer <t
 Each library page supports search, paging, add/edit/remove, remove all, **Export CSV** and
 **Import CSV**. Import matches rows by the first column (the Id), skips duplicates, and reports how
 many rows were added, skipped or invalid. CSV files open directly in Excel.
+
+## User guide
+
+`guide.html` is written for operators, not developers: the daily workflow from registering a meter to
+handing over the token, the deployment and local-development steps, the Android build, and what demo
+tokens mean. It is the page to open when someone asks "how do I use this?".
 
 ## Android app
 

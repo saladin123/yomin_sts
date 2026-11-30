@@ -24,3 +24,10 @@ Thumbs.db
 # editor settings
 .idea
 .vscode
+
+# local tooling
+.accio
+.buyer-execution-hooks
+browser-results
+
+

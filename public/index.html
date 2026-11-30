@@ -1,17 +1,25 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Login - Yomin STS Vending System</title>
+<html lang="en"><head><meta charset="utf-8"><title>Sign in - Yomin STS</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ff9a00"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="logo-icon.png">
+<meta name="theme-color" content="#063a7a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="logo-icon.png">
 <link rel="stylesheet" href="assets/style.css"></head>
 <body>
-<section id="login"><form id="f" novalidate>
-<img class="lg" src="logo.png" alt="Yomin logo"><h1>Login</h1>
-<label for="c">CompanyName</label><input id="c" name="company" autocomplete="organization" autocapitalize="none" spellcheck="false" required>
-<label for="u">UserName</label><input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-<label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
-<div id="e" role="alert" aria-live="polite"></div><button class="go" type="submit">Sign in</button>
-<div class="tag">Professional Manufacturer of Smart Meters.<br>Energy, Gas, Water, PAYG Solar Meter<br>Smart Prepayment and AMI System Solution Provider</div>
-</form></section>
+<section id="login">
+  <form id="f" class="login-card" novalidate>
+    <img class="logo" src="logo.png" alt="Yomin">
+    <h1>Vending System</h1>
+    <p class="sub">Sign in to sell prepaid credit</p>
+    <label for="c">Company name</label>
+    <input id="c" name="company" autocomplete="organization" autocapitalize="none" spellcheck="false" required>
+    <label for="u">User name</label>
+    <input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="p">Password</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required>
+    <div id="e" class="login-error" role="alert" aria-live="polite"></div>
+    <button class="btn btn-primary" type="submit">Sign in</button>
+    <p class="login-tag">Professional manufacturer of smart meters<br>Energy · Gas · Water · PAYG solar<br>Smart prepayment and AMI system solutions</p>
+  </form>
+</section>
 <script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
 <script>
@@ -26,7 +34,14 @@ document.getElementById("f").onsubmit = async event => {
   const password = document.getElementById("p").value;
   const button = event.target.querySelector("button");
   err.textContent = "";
-  if (!company || !username || !password) { err.textContent = "Enter company name, user name and password."; return; }
+  document.querySelectorAll(".login-card input").forEach(input => input.classList.remove("bad"));
+  if (!company || !username || !password) {
+    err.textContent = "Enter company name, user name and password.";
+    [company, username, password].forEach((value, index) => {
+      if (!value) document.querySelectorAll(".login-card input")[index].classList.add("bad");
+    });
+    return;
+  }
   button.disabled = true;
   button.textContent = "Signing in…";
   const message = await STS.login(company, username, password);
