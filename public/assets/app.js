@@ -1,6 +1,7 @@
 /* Yomin STS Vending System - shared frontend used by every page.
-   One code base, two layouts: a desktop back office (>=861px) and a phone
-   layout (<=860px) with cards, a bottom tab bar and bottom sheets. */
+   Layout follows the reference vending system: icon toolbar on top, navigation
+   rail on the left, tab strip, data grid and a pager footer. Icons are inline
+   SVG so the app has no font or emoji dependency. */
 (() => {
 'use strict';
 
@@ -9,7 +10,6 @@ const API = (window.API_BASE || '').replace(/\/+$/, '');
 const TOKEN_KEY = 'sts_t';
 const PAGE_SIZES = [20, 50, 100, 500];
 const METER_TYPES = ['Energy Meter', 'Water Meter', 'Gas Meter'];
-const MOBILE_MQ = window.matchMedia('(max-width: 860px)');
 
 let TOKEN = sessionStorage.getItem(TOKEN_KEY) || '';
 
@@ -26,10 +26,42 @@ const state = {
 const ui = {
   lib: { name: '', page: 1, ps: 20, q: '', sel: null },
   report: { page: 1, ps: 50, q: '' },
-  vend: { sel: null },
+  vend: { sel: null, q: '' },
 };
 
-const isMobile = () => MOBILE_MQ.matches;
+/* ------------------------------------------------------------------ icons -- */
+
+const ICONS = {
+  topup: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.6" y="5.4" width="20.8" height="13.2" rx="2.2" fill="currentColor"/><rect x="3.6" y="7.4" width="16.8" height="9.2" rx="1.2" fill="#fff" opacity=".26"/><path d="M12 9.1v5.8M9.1 12h5.8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  library: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="4" width="4.8" height="16" rx="1.1" fill="currentColor"/><rect x="9.6" y="4" width="4.8" height="16" rx="1.1" fill="currentColor" opacity=".74"/><rect x="16" y="4" width="4.8" height="16" rx="1.1" fill="currentColor" opacity=".52"/><path d="M4.6 7.6h2M11 7.6h2M17.4 7.6h2" stroke="#fff" stroke-width="1.3" opacity=".85"/></svg>',
+  advanced: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="1.6" fill="currentColor"/><rect x="4.3" y="5.8" width="15.4" height="8.9" rx=".8" fill="#fff" opacity=".38"/><path d="M12 16.5v2.4" stroke="currentColor" stroke-width="2"/><rect x="7.5" y="19" width="9" height="1.8" rx=".9" fill="currentColor"/></svg>',
+  report: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12.5" width="4.2" height="7.5" rx=".8" fill="currentColor" opacity=".55"/><rect x="9.9" y="8.5" width="4.2" height="11.5" rx=".8" fill="currentColor" opacity=".8"/><rect x="16.8" y="4" width="4.2" height="16" rx=".8" fill="currentColor"/><rect x="3" y="21" width="18" height="1.4" rx=".7" fill="currentColor" opacity=".6"/></svg>',
+  password: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.2" cy="9" r="4.3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M11.4 12.2l6.4 6.4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M15.6 16.4l1.9-1.9 1.9 1.9 1.6-1.6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  quit: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#fff" opacity=".55"/><path d="M8.6 8.6l6.8 6.8M15.4 8.6l-6.8 6.8" stroke="#b3352b" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  meter: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="currentColor"/><circle cx="12" cy="12" r="6.4" fill="#fff" opacity=".93"/><path d="M12 12l3.8-3" stroke="#3a3a3a" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="#3a3a3a"/></svg>',
+  price: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.4V4.6A1.6 1.6 0 014.6 3h7.8c.42 0 .83.17 1.13.47l7 7c.62.62.62 1.63 0 2.25l-7.3 7.3a1.6 1.6 0 01-2.25 0l-7-7A1.6 1.6 0 013 12.4z" fill="currentColor"/><circle cx="8" cy="8" r="2" fill="#fff" opacity=".9"/></svg>',
+  customer: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.1" fill="currentColor"/><path d="M4 20.5c0-4.2 3.6-6.6 8-6.6s8 2.4 8 6.6z" fill="currentColor" opacity=".88"/><circle cx="10.5" cy="7" r="1.2" fill="#fff" opacity=".5"/></svg>',
+  district: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="8" height="12" fill="currentColor" opacity=".72"/><rect x="13" y="4" width="8" height="17" fill="currentColor"/><path d="M5.2 11.5h1.4M5.2 14.5h1.4M5.2 17.5h1.4M15.2 7h1.4M15.2 10h1.4M15.2 13h1.4M15.2 16h1.4" stroke="#fff" stroke-width="1.3" opacity=".85"/></svg>',
+  station: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.4L4.8 4h14.4L21 8.4z" fill="currentColor"/><rect x="4.4" y="8.4" width="15.2" height="12" rx="1" fill="currentColor" opacity=".85"/><rect x="8.6" y="13" width="6.8" height="7.4" fill="#fff" opacity=".88"/></svg>',
+  account: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2" fill="currentColor"/><rect x="2.5" y="8" width="19" height="3" fill="#fff" opacity=".75"/><rect x="5" y="14" width="6" height="2" rx="1" fill="#fff" opacity=".85"/></svg>',
+  money: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" fill="currentColor"/><circle cx="12" cy="12" r="2.7" fill="#fff" opacity=".85"/><rect x="4.8" y="10.6" width="3" height="2.8" rx=".7" fill="#fff" opacity=".6"/><rect x="16.2" y="10.6" width="3" height="2.8" rx=".7" fill="#fff" opacity=".6"/></svg>',
+  unit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 2L5 13.4h5.2L9 22l8.6-11.6h-5.3z" fill="currentColor"/></svg>',
+  refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 11-2.4-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M19.8 5.2v5.4h-5.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  add: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M12 7.6v8.8M7.6 12h8.8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.6L15.4 5.2l3.4 3.4L7.4 20H4z" fill="currentColor"/><path d="M14 6.6l3.4 3.4" stroke="#fff" stroke-width="1.5"/></svg>',
+  remove: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#b3352b"/><path d="M7.6 12h8.8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  clear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 7.2h12.8l-1 13H6.6z" fill="currentColor" opacity=".9"/><rect x="4" y="4.4" width="16" height="2" rx="1" fill="currentColor"/><path d="M9.6 10v6.6M14.4 10v6.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  export: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4v9.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M8 9.4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 15.6V19.5h15v-3.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  import: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13.4V3.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M8 7.6l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 15.6V19.5h15v-3.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  print: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="5" rx="1" fill="currentColor" opacity=".85"/><rect x="3" y="8" width="18" height="8" rx="1.4" fill="currentColor"/><rect x="6.5" y="14" width="11" height="7" rx="1" fill="#fff" stroke="currentColor" stroke-width="1.4"/></svg>',
+  guide: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.6h6.4c.9 0 1.6.7 1.6 1.6v13.4c0-.9-.7-1.6-1.6-1.6H4z" fill="currentColor"/><path d="M20 4.6h-6.4c-.9 0-1.6.7-1.6 1.6v13.4c0-.9.7-1.6 1.6-1.6H20z" fill="currentColor" opacity=".72"/></svg>',
+};
+
+const icon = (name, cls) => `<i class="ic${cls ? ' ' + cls : ''}">${ICONS[name] || ''}</i>`;
+
+/* ---------------------------------------------------------------- helpers -- */
 
 const esc = value => String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (value, fallback = 0) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
@@ -38,9 +70,6 @@ const stamp = value => {
   return Number.isNaN(date.getTime()) ? String(value || '') : date.toLocaleString();
 };
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `r${Date.now()}${Math.random().toString(16).slice(2)}`);
-const initials = value => String(value || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
-
-/* ------------------------------------------------------------------- toasts */
 
 function toast(message, kind) {
   document.querySelectorAll('.toast').forEach(node => node.remove());
@@ -141,7 +170,7 @@ const fileStamp = () => new Date().toISOString().slice(0, 10);
 
 const LIBS = {
   'Meter Library': {
-    icon: '📟', href: 'meters.html', cols: ['Id', 'Type'], formTitle: 'Meter', desc: 'Meter numbers that tokens can be issued to.',
+    icon: 'meter', href: 'meters.html', cols: ['Id', 'Type'], formTitle: 'Meter',
     fields: [
       { key: 'range', label: 'Meter Number', type: 'text', required: true, placeholder: 'e.g. 58100096823' },
       { key: 'type', label: 'Type', type: 'select', required: true, options: METER_TYPES },
@@ -149,11 +178,10 @@ const LIBS = {
     toForm: row => ({ range: row[0], type: row[2] || METER_TYPES[0] }),
     toRow: values => [values.range.trim(), values.range.trim(), values.type],
     display: row => [row[0], row[2]],
-    title: row => row[0],
     fromCsv: cells => [cells[0] || '', cells[0] || '', cells[1] || ''],
   },
   'Price Library': {
-    icon: '💲', href: 'prices.html', cols: ['Id', 'Categories', 'Price', 'VAT', 'Currency'], formTitle: 'Tariff', desc: 'Tariffs charged per kWh, with VAT and currency.',
+    icon: 'price', href: 'prices.html', cols: ['Id', 'Categories', 'Price', 'VAT', 'Currency'], formTitle: 'Price',
     fields: [
       { key: 'id', label: 'Id', type: 'text', required: true, autoId: 'PC-' },
       { key: 'cat', label: 'Categories', type: 'text', required: true },
@@ -164,11 +192,10 @@ const LIBS = {
     toForm: row => ({ id: row[0], cat: row[1], price: row[2], vat: row[3], cur: row[4] }),
     toRow: values => [values.id, values.cat, values.price, values.vat, values.cur.toUpperCase()],
     display: row => row,
-    title: row => row[1],
     fromCsv: cells => cells,
   },
   'Customer Library': {
-    icon: '👤', href: 'customers.html', cols: ['Id', 'Name', 'Address', 'Phone', 'Email'], formTitle: 'Customer', desc: 'People who buy credit from your sales points.',
+    icon: 'customer', href: 'customers.html', cols: ['Id', 'Name', 'Address', 'Phone', 'Email'], formTitle: 'Customer',
     fields: [
       { key: 'id', label: 'Id', type: 'text', required: true, autoId: 'CTS-' },
       { key: 'name', label: 'Name', type: 'text', required: true },
@@ -179,11 +206,10 @@ const LIBS = {
     toForm: row => ({ id: row[0], name: row[1], addr: row[2], phone: row[3], email: row[4] }),
     toRow: values => [values.id, values.name, values.addr, values.phone, values.email],
     display: row => row,
-    title: row => row[1],
     fromCsv: cells => cells,
   },
   'District Library': {
-    icon: '🏘️', href: 'districts.html', cols: ['Id', 'District'], formTitle: 'District', desc: 'Areas used to group sales stations.',
+    icon: 'district', href: 'districts.html', cols: ['Id', 'District'], formTitle: 'District',
     fields: [
       { key: 'id', label: 'Id', type: 'text', required: true, autoId: 'Dis-' },
       { key: 'name', label: 'District', type: 'text', required: true },
@@ -191,11 +217,10 @@ const LIBS = {
     toForm: row => ({ id: row[0], name: row[1] }),
     toRow: values => [values.id, values.name],
     display: row => row,
-    title: row => row[1],
     fromCsv: cells => cells,
   },
   'Sales Station Library': {
-    icon: '🏪', href: 'stations.html', cols: ['Id', 'Sales Station', 'District'], formTitle: 'Sales station', desc: 'Shops or kiosks where tokens are sold.',
+    icon: 'station', href: 'stations.html', cols: ['Id', 'Sales Station', 'District'], formTitle: 'Sales Station',
     fields: [
       { key: 'id', label: 'Id', type: 'text', required: true, autoId: 'Sta-' },
       { key: 'name', label: 'Sales Station', type: 'text', required: true },
@@ -204,11 +229,10 @@ const LIBS = {
     toForm: row => ({ id: row[0], name: row[1], district: row[2] }),
     toRow: values => [values.id, values.name, values.district],
     display: row => row,
-    title: row => row[1],
     fromCsv: cells => cells,
   },
   'Account Library': {
-    icon: '💼', href: 'accounts.html', cols: ['Account Id', 'Customer No.', 'Meter No.', 'Price Categories', 'Sales Station Id'], formTitle: 'Account', desc: 'Links a customer, a meter, a tariff and a sales station.',
+    icon: 'account', href: 'accounts.html', cols: ['Account Id', 'Customer No.', 'Meter No.', 'Price Categories', 'Sales Station Id'], formTitle: 'Account',
     fields: [
       { key: 'id', label: 'Account Id', type: 'text', required: true, autoId: 'AC-' },
       { key: 'cust', label: 'Customer No.', type: 'ref', required: true, ref: { lib: 'Customer Library', index: 0 } },
@@ -219,21 +243,18 @@ const LIBS = {
     toForm: row => ({ id: row[0], cust: row[1], meter: row[2], price: row[3], station: row[4] }),
     toRow: values => [values.id, values.cust, values.meter, values.price, values.station],
     display: row => row,
-    title: row => row[0],
     fromCsv: cells => cells,
   },
 };
 
 const NAV = [
-  { key: 'vending', label: 'Top-up', title: 'Top-up Center', icon: '💲', href: 'topup.html' },
-  { key: 'library', label: 'Libraries', title: 'Library Center', icon: '📚', href: 'meters.html' },
-  { key: 'report', label: 'Reports', title: 'Reports Center', icon: '📊', href: 'reports.html' },
-  { key: 'guide', label: 'Guide', title: 'User Guide', icon: '📘', href: 'guide.html' },
-  { key: 'advanced', label: 'System', title: 'Advanced Center', icon: '⚙️', href: 'advanced.html' },
-  { key: 'password', label: 'Password', title: 'Password Center', icon: '🔑', href: 'password.html' },
+  { key: 'vending', label: 'Top-up Center', icon: 'topup', href: 'topup.html' },
+  { key: 'library', label: 'Library Center', icon: 'library', href: 'meters.html' },
+  { key: 'advanced', label: 'Advanced Center', icon: 'advanced', href: 'advanced.html' },
+  { key: 'report', label: 'Reports Center', icon: 'report', href: 'reports.html' },
+  { key: 'guide', label: 'User Guide', icon: 'guide', href: 'guide.html' },
+  { key: 'password', label: 'Password Center', icon: 'password', href: 'password.html' },
 ];
-
-const TABS = ['vending', 'library', 'report', 'guide'];
 
 const SECTION_TITLE = {
   vending: 'Top-up Center',
@@ -259,106 +280,87 @@ function nextId(prefix, rows) {
 
 function shell(route) {
   const active = route.page;
-  document.body.classList.toggle('is-mobile', isMobile());
-  document.body.classList.remove('is-drawer');
+  document.body.classList.remove('drawer');
 
-  const navLink = item => `<a href="${item.href}" class="${item.key === active ? 'on' : ''}"><i>${item.icon}</i>${item.label}</a>`;
-
+  const navLink = item => `<a href="${item.href}" class="${item.key === active ? 'on' : ''}">${icon(item.icon)}<span>${item.label}</span></a>`;
   const root = $('#app');
-  root.className = 'app';
+
   root.innerHTML = `
-<header class="topbar">
-  <button class="icon-btn mobile-only" type="button" data-drawer aria-label="Open menu">☰</button>
-  <a class="brand" href="topup.html"><img src="logo-icon.png" alt="Yomin"><span>Yomin <b>STS</b></span></a>
-  <nav class="mainnav">${NAV.map(navLink).join('')}</nav>
-  <div class="user">
-    <div class="user-meta"><b>${esc(state.user)}</b><small>${esc(state.company)}</small></div>
-    <div class="avatar">${esc(initials(state.user))}</div>
-    <button class="icon-btn" type="button" data-quit aria-label="Sign out" title="Sign out">⏻</button>
-  </div>
+<header>
+  <button class="burger" type="button" data-drawer aria-label="Menu">${icon('menu')}</button>
+  <div class="logo"><img src="logo-icon.png" alt="Yomin"></div>
+  <nav id="tops">${NAV.map(navLink).join('')}<a href="#" class="quit" data-quit>${icon('quit')}<span>Quit Center</span></a></nav>
+  <div id="who"><span class="who-name">Welcome, ${esc(state.user)}${state.company ? ` (${esc(state.company)})` : ''}</span><a href="#" class="logout" data-quit>Logout</a></div>
 </header>
-<div class="workspace">
-  <aside class="rail" id="rail">${railFor(route)}</aside>
-  <main class="page" id="view"></main>
+<div class="body">
+  <aside id="rail">${railFor(route)}</aside>
+  <div class="scrim" data-scrim></div>
+  <main>
+    <div class="tabs"><span>${esc(route.title || SECTION_TITLE[route.page] || '')}</span><em id="tabMeta"></em></div>
+    <div id="view"></div>
+  </main>
 </div>
-<div class="scrim" data-scrim></div>
-<nav class="tabbar">${TABS.map(key => {
-    const item = NAV.find(nav => nav.key === key);
-    return `<a href="${item.href}" class="${item.key === active ? 'on' : ''}"><i>${item.icon}</i>${item.label}</a>`;
-  }).join('')}</nav>
 <div id="ov"></div>`;
 
-  $('[data-drawer]')?.addEventListener('click', () => document.body.classList.toggle('is-drawer'));
-  $('[data-scrim]')?.addEventListener('click', () => document.body.classList.remove('is-drawer'));
-  document.querySelectorAll('[data-quit]').forEach(button => button.addEventListener('click', () => logout()));
+  $('[data-drawer]')?.addEventListener('click', () => document.body.classList.toggle('drawer'));
+  $('[data-scrim]')?.addEventListener('click', () => document.body.classList.remove('drawer'));
+
+  document.querySelectorAll('[data-quit]').forEach(node => node.addEventListener('click', event => {
+    event.preventDefault();
+    logout();
+  }));
 }
 
 function railFor(route) {
-  const libs = Object.keys(LIBS).map(name => `<a href="${LIBS[name].href}" class="${route.lib === name ? 'on' : ''}"><i>${LIBS[name].icon}</i>${name.replace(' Library', '')}</a>`).join('');
-  const actions = route.page === 'vending'
-    ? `<h4>Actions</h4>
-       <button type="button" data-v="Money"><i>💰</i>Sell by amount</button>
-       <button type="button" data-v="Unit"><i>🔋</i>Sell by units</button>
-       <button type="button" data-v="Refresh"><i>🔄</i>Refresh</button>`
-    : '';
-  const others = NAV.filter(item => item.key !== route.page && !(route.page === 'library' && item.key === 'library'))
-    .map(item => `<a href="${item.href}"><i>${item.icon}</i>${item.title}</a>`).join('');
+  const libs = Object.keys(LIBS).map(name => {
+    const cfg = LIBS[name];
+    return `<a href="${cfg.href}" class="${route.lib === name ? 'on' : ''}">${icon(cfg.icon)}<span>${name.replace(' Library', '')}</span></a>`;
+  }).join('');
 
-  return `<h4>Main navigation</h4>
-<div class="group">${esc(SECTION_TITLE[route.page] || route.title || '')}</div>
-${route.page === 'library' ? libs : ''}
-${actions}
-<h4 style="margin-top:16px">Go to</h4>
-${others}
-<button type="button" data-quit><i>❌</i>Sign out</button>`;
+  let items = '';
+  if (route.page === 'library') items = libs;
+  else if (route.page === 'vending') {
+    items = `<button type="button" data-v="Money">${icon('money')}<span>Sell by Amount</span></button>
+<button type="button" data-v="Unit">${icon('unit')}<span>Sell by Units</span></button>
+<button type="button" data-v="Refresh">${icon('refresh')}<span>Refresh</span></button>`;
+  } else {
+    const item = NAV.find(entry => entry.key === route.page);
+    if (item) items = `<a href="${item.href}" class="on">${icon(item.icon)}<span>${item.label}</span></a>`;
+  }
+
+  return `<h4>MAIN NAVIGATION</h4><div class="grp">${esc(SECTION_TITLE[route.page] || route.title || '')}</div>${items}`;
 }
 
-/* ------------------------------------------------------------- dialog / sheet */
+/* -------------------------------------------------------------------- dialog */
 
 let dialogKeyHandler = null;
 
 function closeDialog() {
   const host = $('#ov');
   if (host) host.innerHTML = '';
-  document.body.style.overflow = '';
   if (dialogKeyHandler) {
     document.removeEventListener('keydown', dialogKeyHandler);
     dialogKeyHandler = null;
   }
 }
 
-function openDialog({ title, body, footer, wide }) {
+function openDialog(title, body, footer, wide) {
   closeDialog();
   const host = $('#ov');
-  host.innerHTML = `<div class="overlay"><div class="panel${wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-  <div class="panel-head"><h2>${esc(title)}</h2><button class="icon-btn" type="button" data-close aria-label="Close">✕</button></div>
-  <div class="panel-body">${body}</div>
-  <div class="panel-foot">${footer || '<button class="btn" type="button" data-close>Close</button>'}</div>
+  host.innerHTML = `<div class="ov"><div class="dlg${wide ? ' w' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+  <div class="t"><span>${esc(title)}</span><b data-close aria-label="Close">${icon('close')}</b></div>
+  <div class="c">${body}</div>
+  <div class="f">${footer || '<button class="btn alt" type="button" data-close>Close</button>'}</div>
 </div></div>`;
 
-  const overlay = host.querySelector('.overlay');
+  const overlay = host.querySelector('.ov');
   overlay.addEventListener('mousedown', event => { if (event.target === overlay) closeDialog(); });
   overlay.addEventListener('click', event => { if (event.target.closest('[data-close]')) closeDialog(); });
   dialogKeyHandler = event => { if (event.key === 'Escape') closeDialog(); };
   document.addEventListener('keydown', dialogKeyHandler);
 
   const first = overlay.querySelector('input:not([readonly]), select');
-  if (first && !isMobile()) first.focus();
-}
-
-/** Small action list used on phones instead of a toolbar. */
-function actionSheet(title, actions, onPick) {
-  openDialog({
-    title,
-    body: `<div class="action-list">${actions.map(action => `<button class="action" type="button" data-choice="${action.key}"${action.danger ? ' data-danger="1"' : ''}><i>${action.icon}</i><span>${esc(action.label)}</span></button>`).join('')}</div>`,
-    footer: '<button class="btn" type="button" data-close>Cancel</button>',
-  });
-  document.querySelectorAll('#ov [data-choice]').forEach(button => {
-    button.onclick = () => {
-      closeDialog();
-      if (onPick) onPick(button.dataset.choice);
-    };
-  });
+  if (first) first.focus();
 }
 
 /* ------------------------------------------------------------ library pages */
@@ -378,6 +380,15 @@ async function persist(name, rows) {
   return true;
 }
 
+function footMarkup(searchPlaceholder, withPager) {
+  return `<div class="foot">
+  <select id="ps" aria-label="Rows per page">${PAGE_SIZES.map(size => `<option value="${size}">${size}</option>`).join('')}</select>
+  ${withPager ? '<div class="pager"><button type="button" id="prev" aria-label="Previous page">‹</button><span id="pageno"></span><button type="button" id="next" aria-label="Next page">›</button></div>' : ''}
+  <input id="q" type="search" placeholder="${esc(searchPlaceholder)}" aria-label="Search">
+  <span class="count r" id="count"></span>
+</div>`;
+}
+
 function libPage(route) {
   const name = route.lib;
   const cfg = LIBS[name];
@@ -389,39 +400,23 @@ function libPage(route) {
     return rows().map((row, idx) => ({ row, idx })).filter(({ row }) => !term || row.join(' ').toLowerCase().includes(term));
   };
 
-  $('#view').innerHTML = `<div class="page-head">
-  <div><h1>${esc(name)}</h1><p>${esc(cfg.desc)}</p></div>
-  <div class="page-actions desktop-only"><span class="badge" id="verBadge"></span></div>
+  $('#view').innerHTML = `<div class="tool">
+  <button type="button" data-act="new">${icon('add', 'sm')} New</button>
+  <button type="button" data-act="edit">${icon('edit', 'sm')} Edit</button>
+  <button type="button" class="danger" data-act="del">${icon('remove', 'sm')} Remove</button>
+  <button type="button" class="danger" data-act="clear">${icon('clear', 'sm')} Remove All</button>
+  <button type="button" data-act="export">${icon('export', 'sm')} Export CSV</button>
+  <button type="button" data-act="import">${icon('import', 'sm')} Import CSV</button>
+  <span class="sep"></span>
 </div>
-<div class="toolbar">
-  <div class="desktop-only" style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn btn-primary" type="button" data-act="new">＋ New</button>
-    <button class="btn" type="button" data-act="edit">Edit</button>
-    <button class="btn btn-danger" type="button" data-act="del">Remove</button>
-    <button class="btn" type="button" data-act="export">Export CSV</button>
-    <button class="btn" type="button" data-act="import">Import CSV</button>
-  </div>
-  <div class="spacer desktop-only"></div>
-  <input id="q" class="search" type="search" placeholder="Search ${esc(name.replace(' Library', '').toLowerCase())}" aria-label="Search">
-  <button class="btn btn-ghost mobile-only" type="button" data-act="more" aria-label="More actions">⋯</button>
+<div class="gridw">
+  <table>
+    <thead><tr>${cfg.cols.map(col => `<th>${esc(col)}</th>`).join('')}</tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
 </div>
-<div class="card">
-  <div class="table-scroll">
-    <table>
-      <thead><tr>${cfg.cols.map(col => `<th>${esc(col)}</th>`).join('')}</tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-  <div class="list" id="cards"></div>
-</div>
-<div class="page-foot">
-  <div class="pager"><button type="button" id="prev" aria-label="Previous page">‹</button><span id="pageno"></span><button type="button" id="next" aria-label="Next page">›</button></div>
-  <span class="count" id="count"></span>
-</div>
-<input type="file" id="csvFile" accept=".csv,text/csv" hidden>
-<button class="fab mobile-only" type="button" data-act="new" aria-label="New record">＋</button>`;
-
-  const selectedRow = () => (ui.lib.sel == null ? null : rows()[ui.lib.sel] || null);
+${footMarkup(`Search ${name.replace(' Library', '').toLowerCase()}`, true)}
+<input type="file" id="csvFile" accept=".csv,text/csv" hidden>`;
 
   function paint() {
     const list = filtered();
@@ -434,25 +429,13 @@ function libPage(route) {
       ? slice.map(({ row, idx }) => `<tr data-idx="${idx}" class="${ui.lib.sel === idx ? 'sel' : ''}">${cfg.display(row).map(cell => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')
       : `<tr class="empty"><td colspan="${cfg.cols.length}">${ui.lib.q ? 'No matches for this search.' : 'No records yet. Use New to add the first one.'}</td></tr>`;
 
-    $('#cards').innerHTML = slice.length
-      ? slice.map(({ row, idx }) => {
-        const pairs = cfg.display(row);
-        return `<div class="item${ui.lib.sel === idx ? ' sel' : ''}" data-idx="${idx}">
-          <div class="item-main">
-            <div class="item-title">${esc(cfg.title(row))}</div>
-            <div class="item-sub">${pairs.slice(1).map(pair => esc(pair)).filter(Boolean).join(' · ') || '—'}</div>
-          </div>
-          <div class="chev">›</div>
-        </div>`;
-      }).join('')
-      : `<div class="empty-state">${ui.lib.q ? 'No matches for this search.' : 'No records yet. Tap ＋ to add the first one.'}</div>`;
-
+    $('#ps').value = String(ui.lib.ps);
     $('#pageno').textContent = `${ui.lib.page} / ${pages}`;
     $('#prev').disabled = ui.lib.page <= 1;
     $('#next').disabled = ui.lib.page >= pages;
-    $('#count').textContent = list.length ? `Showing ${start + 1}–${Math.min(start + ui.lib.ps, list.length)} of ${list.length}` : 'Nothing to show';
-    const badge = $('#verBadge');
-    if (badge) badge.textContent = `${rows().length} records`;
+    $('#count').textContent = list.length ? `Displaying ${start + 1} to ${Math.min(start + ui.lib.ps, list.length)} of ${list.length} items` : 'Nothing to display';
+    const meta = $('#tabMeta');
+    if (meta) meta.textContent = `${rows().length} records`;
   }
 
   function openForm(index) {
@@ -469,21 +452,18 @@ function libPage(route) {
 
     const control = field => {
       if (field.type === 'select') {
-        return `<div class="field"><label>${esc(field.label)}</label><select data-k="${field.key}">${field.options.map(option => `<option ${String(values[field.key]) === option ? 'selected' : ''}>${esc(option)}</option>`).join('')}</select></div>`;
+        return `<label>${esc(field.label)} :</label><select data-k="${field.key}">${field.options.map(option => `<option ${String(values[field.key]) === option ? 'selected' : ''}>${esc(option)}</option>`).join('')}</select>`;
       }
       if (field.type === 'ref') {
         const options = [...new Set((state.libs[field.ref.lib] || []).map(row => row[field.ref.index]).filter(Boolean))];
-        if (!options.length) return `<div class="field"><label>${esc(field.label)}</label><p class="hint bad">Add records to ${esc(field.ref.lib)} first.</p></div>`;
-        return `<div class="field"><label>${esc(field.label)}</label><select data-k="${field.key}"><option value=""></option>${options.map(option => `<option ${String(values[field.key]) === option ? 'selected' : ''}>${esc(option)}</option>`).join('')}</select></div>`;
+        if (!options.length) return `<label>${esc(field.label)} :</label><p class="hint bad">Add records to ${esc(field.ref.lib)} first.</p>`;
+        return `<label>${esc(field.label)} :</label><select data-k="${field.key}"><option value=""></option>${options.map(option => `<option ${String(values[field.key]) === option ? 'selected' : ''}>${esc(option)}</option>`).join('')}</select>`;
       }
-      return `<div class="field"><label>${esc(field.label)}</label><input data-k="${field.key}" type="${field.type === 'number' ? 'number' : 'text'}"${field.type === 'number' ? ' step="any" min="0" inputmode="decimal"' : ''} value="${esc(values[field.key])}"${field.placeholder ? ` placeholder="${esc(field.placeholder)}"` : ''}></div>`;
+      return `<label>${esc(field.label)} :</label><input data-k="${field.key}" type="${field.type === 'number' ? 'number' : 'text'}"${field.type === 'number' ? ' step="any" min="0" inputmode="decimal"' : ''} value="${esc(values[field.key])}"${field.placeholder ? ` placeholder="${esc(field.placeholder)}"` : ''}>`;
     };
 
-    openDialog({
-      title: `${existing ? 'Edit' : 'New'} ${cfg.formTitle.toLowerCase()}`,
-      body: cfg.fields.map(control).join(''),
-      footer: `<button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-save>Save</button>`,
-    });
+    openDialog(`${existing ? 'Edit' : 'New'} ${cfg.formTitle}`, `<h5>${esc(cfg.formTitle)} Info</h5>${cfg.fields.map(control).join('')}`,
+      `<button class="btn alt" type="button" data-close>Cancel</button><button class="btn" type="button" data-save>Save</button>`);
 
     $('[data-save]').onclick = async () => {
       const collected = {};
@@ -498,7 +478,7 @@ function libPage(route) {
       });
       if (!ok) return toast('Fill the highlighted fields.', 'bad');
       if (name === 'Price Library' && !(Number(collected.price) > 0)) return toast('Price must be greater than zero.', 'bad');
-      if (name === 'Meter Library' && !/^\d{6,20}$/.test(collected.range.replace(/[\s-]/g, ''))) return toast('Meter number must contain 6–20 digits.', 'bad');
+      if (name === 'Meter Library' && !/^\d{6,20}$/.test(collected.range.replace(/[\s-]/g, ''))) return toast('Meter number must contain 6-20 digits.', 'bad');
 
       const row = cfg.toRow(collected);
       const next = rows().slice();
@@ -542,11 +522,6 @@ function libPage(route) {
     downloadCsv(`${name.toLowerCase().replace(/\s+/g, '-')}-${fileStamp()}.csv`, [cfg.cols, ...list]);
   }
 
-  function pickFile() {
-    const input = $('#csvFile');
-    if (input) input.click();
-  }
-
   async function importFile(file) {
     let table;
     try {
@@ -588,25 +563,15 @@ function libPage(route) {
     if (action === 'del') return removeSelected();
     if (action === 'clear') return removeAll();
     if (action === 'export') return exportCsv();
-    if (action === 'import') return pickFile();
-    if (action === 'more') {
-      return actionSheet(name, [
-        { key: 'new', icon: '＋', label: 'New record' },
-        { key: 'edit', icon: '✏️', label: 'Edit selected' },
-        { key: 'del', icon: '🗑️', label: 'Remove selected' },
-        { key: 'export', icon: '⬇️', label: 'Export CSV' },
-        { key: 'import', icon: '⬆️', label: 'Import CSV' },
-        { key: 'clear', icon: '✖️', label: 'Remove all', danger: true },
-      ], runAction);
-    }
+    if (action === 'import') return $('#csvFile').click();
   }
 
   $('#view').addEventListener('click', event => {
     const action = event.target.closest('[data-act]');
     if (action) return runAction(action.dataset.act);
-    const target = event.target.closest('tr[data-idx], .item[data-idx]');
-    if (target) {
-      ui.lib.sel = Number(target.dataset.idx);
+    const row = event.target.closest('tr[data-idx]');
+    if (row) {
+      ui.lib.sel = Number(row.dataset.idx);
       paint();
     }
   });
@@ -615,6 +580,7 @@ function libPage(route) {
     if (row) openForm(Number(row.dataset.idx));
   });
 
+  $('#ps').onchange = event => { ui.lib.ps = Number(event.target.value); ui.lib.page = 1; paint(); };
   $('#prev').onclick = () => { ui.lib.page--; paint(); };
   $('#next').onclick = () => { ui.lib.page++; paint(); };
 
@@ -636,72 +602,50 @@ function libPage(route) {
 
 /* ------------------------------------------------------------------ vending */
 
-function vendPage(route) {
+function vendPage() {
   const accountRows = () => state.libs['Account Library'] || [];
   const find = (lib, key) => (state.libs[lib] || []).find(row => row[0] === key) || [];
   const priceOf = category => (state.libs['Price Library'] || []).find(row => row[1] === category) || [];
 
-  const view = a => {
-    const customer = find('Customer Library', a[1]);
-    const meter = find('Meter Library', a[2]);
-    const price = priceOf(a[3]);
-    return { customer, meter, price, name: customer[1] || a[1], currency: price[4] || 'USD', rate: Number(price[2]) > 0 ? Number(price[2]) : 0.5, vat: Number(price[3]) || 0 };
+  const info = account => {
+    const customer = find('Customer Library', account[1]);
+    const meter = find('Meter Library', account[2]);
+    const price = priceOf(account[3]);
+    return { customer, meter, price, name: customer[1] || account[1], currency: price[4] || 'USD', rate: Number(price[2]) > 0 ? Number(price[2]) : 0.5, vat: Number(price[3]) || 0 };
   };
 
-  $('#view').innerHTML = `<div class="page-head">
-  <div><h1>Top-up Center</h1><p>Pick a customer account, then sell credit and issue a token.</p></div>
-  <div class="page-actions desktop-only"><span class="badge" id="verBadge"></span></div>
+  $('#view').innerHTML = `<div class="tool">
+  <button type="button" data-v="Money">${icon('money', 'sm')} Sell by Amount</button>
+  <button type="button" data-v="Unit">${icon('unit', 'sm')} Sell by Units</button>
+  <button type="button" data-v="Refresh">${icon('refresh', 'sm')} Refresh</button>
+  <span class="sep"></span>
 </div>
-<div class="toolbar">
-  <input id="q" class="search" type="search" placeholder="Search accounts" aria-label="Search accounts">
+<div class="gridw">
+  <table>
+    <thead><tr>${['Customer No.', 'User Coder', 'Meter No.', 'Sales Station', 'Meter Type', 'Categories', 'Currency', 'Tax (%)'].map(head => `<th>${head}</th>`).join('')}</tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
 </div>
-<div class="card">
-  <div class="table-scroll">
-    <table>
-      <thead><tr>${['Customer No.', 'User Coder', 'Meter No.', 'Sales Station', 'Meter Type', 'Tariff', 'Currency', 'VAT (%)'].map(head => `<th>${head}</th>`).join('')}</tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-  <div class="list" id="cards"></div>
-</div>
-<div class="page-foot"><span class="count" id="count"></span></div>
-<button class="fab mobile-only" type="button" data-sell aria-label="Sell">＋</button>`;
-
-  const term = () => ($('#q') ? $('#q').value.trim().toLowerCase() : '');
+${footMarkup('Search customer, meter or station', false)}`;
 
   function paint() {
-    const search = term();
+    const search = ui.vend.q.trim().toLowerCase();
     const list = accountRows().map((row, idx) => ({ row, idx })).filter(({ row }) => {
       if (!search) return true;
-      const info = view(row);
-      return [row[1], info.name, row[2], row[4], row[3]].join(' ').toLowerCase().includes(search);
+      const detail = info(row);
+      return [row[1], detail.name, row[2], row[4], row[3]].join(' ').toLowerCase().includes(search);
     });
 
     $('#rows').innerHTML = list.length
       ? list.map(({ row, idx }) => {
-        const info = view(row);
-        const selected = ui.vend.sel === idx ? ' sel' : '';
-        return `<tr data-idx="${idx}" class="${selected.trim()}"><td>${esc(row[1])}</td><td>${esc(info.name)}</td><td>${esc(row[2])}</td><td>${esc(row[4])}</td><td>${esc(info.meter[2])}</td><td>${esc(row[3])}</td><td>${esc(info.currency)}</td><td>${esc(info.vat)}</td></tr>`;
+        const detail = info(row);
+        return `<tr data-idx="${idx}" class="${ui.vend.sel === idx ? 'sel' : ''}"><td>${esc(row[1])}</td><td>${esc(detail.name)}</td><td>${esc(row[2])}</td><td>${esc(row[4])}</td><td>${esc(detail.meter[2])}</td><td>${esc(row[3])}</td><td>${esc(detail.currency)}</td><td>${esc(detail.vat)}</td></tr>`;
       }).join('')
       : `<tr class="empty"><td colspan="8">${accountRows().length ? 'No matches for this search.' : 'No customer accounts yet. Create one in the Account Library.'}</td></tr>`;
 
-    $('#cards').innerHTML = list.length
-      ? list.map(({ row, idx }) => {
-        const info = view(row);
-        return `<div class="item${ui.vend.sel === idx ? ' sel' : ''}" data-idx="${idx}">
-          <div class="item-main">
-            <div class="item-title">${esc(info.name)}</div>
-            <div class="item-sub">${esc(row[1])} · Meter ${esc(row[2])}</div>
-            <div class="item-sub">${esc(row[4])} · ${esc(row[3])} · ${esc(info.currency)} ${esc(info.rate)}/kWh</div>
-          </div>
-          <div class="chev">›</div>
-        </div>`;
-      }).join('')
-      : `<div class="empty-state">${accountRows().length ? 'No matches for this search.' : 'No customer accounts yet. Create one in the Account Library.'}</div>`;
-
     $('#count').textContent = `${list.length} account${list.length === 1 ? '' : 's'}`;
-    const badge = $('#verBadge');
-    if (badge) badge.textContent = `${accountRows().length} accounts`;
+    const meta = $('#tabMeta');
+    if (meta) meta.textContent = `${accountRows().length} accounts`;
   }
 
   const current = () => (ui.vend.sel == null ? null : accountRows()[ui.vend.sel] || null);
@@ -712,45 +656,39 @@ function vendPage(route) {
     vendDialog(mode, account, paint);
   }
 
-  const sellSheet = () => actionSheet('Sell credit', [
-    { key: 'Money', icon: '💰', label: 'Sell by amount' },
-    { key: 'Unit', icon: '🔋', label: 'Sell by units' },
-  ], sell);
+  const handle = mode => {
+    if (document.body.classList.contains('drawer')) document.body.classList.remove('drawer');
+    sell(mode);
+  };
 
   $('#view').addEventListener('click', event => {
-    const sellButton = event.target.closest('[data-sell]');
-    if (sellButton) {
-      if (!current()) return toast('Select a customer account first.', 'bad');
-      return sellSheet();
-    }
-    const target = event.target.closest('tr[data-idx], .item[data-idx]');
-    if (target) {
-      ui.vend.sel = Number(target.dataset.idx);
+    const action = event.target.closest('[data-v]');
+    if (action) return action.dataset.v === 'Refresh' ? location.reload() : handle(action.dataset.v);
+    const row = event.target.closest('tr[data-idx]');
+    if (row) {
+      ui.vend.sel = Number(row.dataset.idx);
       paint();
-      if (isMobile()) return sellSheet();
     }
   });
-
   $('#view').addEventListener('dblclick', event => {
     if (event.target.closest('tr[data-idx]')) sell('Money');
   });
 
-  let timer = null;
-  $('#q').addEventListener('input', () => {
-    clearTimeout(timer);
-    timer = setTimeout(paint, 160);
+  $('#rail')?.addEventListener('click', event => {
+    const action = event.target.closest('[data-v]');
+    if (!action) return;
+    if (action.dataset.v === 'Refresh') return location.reload();
+    handle(action.dataset.v);
   });
 
-  if ($('#rail')) {
-    $('#rail').addEventListener('click', event => {
-      const button = event.target.closest('[data-v]');
-      if (!button) return;
-      if (button.dataset.v === 'Refresh') return location.reload();
-      if (isMobile()) document.body.classList.remove('is-drawer');
-      sell(button.dataset.v);
-    });
-  }
+  let timer = null;
+  $('#q').addEventListener('input', event => {
+    const value = event.target.value;
+    clearTimeout(timer);
+    timer = setTimeout(() => { ui.vend.q = value; paint(); }, 160);
+  });
 
+  if ($('#ps')) $('#ps').style.display = 'none';
   paint();
 }
 
@@ -762,22 +700,18 @@ function vendDialog(mode, account, repaint) {
   const rate = Number(price[2]) > 0 ? Number(price[2]) : 0.5;
   const requestId = newId();
   const isMoney = mode === 'Money';
-  const readOnly = (label, value) => `<div class="field"><label>${esc(label)}</label><input value="${esc(value)}" readonly tabindex="-1"></div>`;
+  const readOnly = (label, value) => `<label>${esc(label)} :</label><input value="${esc(value)}" readonly tabindex="-1">`;
 
-  openDialog({
-    title: isMoney ? 'Sell by amount' : 'Sell by units',
-    wide: true,
-    body: `<div class="field-row">
-  <div>${readOnly('Customer No.', account[1])}${readOnly('Customer', customer[1] || '')}${readOnly('Meter No.', account[2])}${readOnly('Meter type', meter[2] || '')}</div>
-  <div>${readOnly('Sales station', account[4])}${readOnly('Tariff', `${price[2] || ''} ${currency}/kWh`)}${readOnly('VAT', `${price[3] || 0} %`)}
-    <div class="field"><label>${isMoney ? `Amount (${currency})` : 'Units (kWh)'}</label>
-      <input id="amt" type="number" min="0.01" step="any" inputmode="decimal" value="${isMoney ? '5' : (5 / rate).toFixed(2)}">
-      <p class="hint" id="preview"></p>
-    </div>
+  openDialog(`Vending Info By ${isMoney ? 'Money' : 'Units'}`, `<h5>Vending Info By ${isMoney ? 'Money' : 'Units'}</h5>
+<div class="two">
+  <div>${readOnly('Customer No.', account[1])}${readOnly('Customer', customer[1] || '')}${readOnly('Meter No.', account[2])}${readOnly('Meter Type', meter[2] || '')}</div>
+  <div>${readOnly('Sales Station', account[4])}${readOnly('Price', `${price[2] || ''} ${currency}/kWh`)}${readOnly('VAT', `${price[3] || 0} %`)}
+    <label>${isMoney ? `Amount (${currency})` : 'Units (kWh)'} :</label>
+    <div class="two"><input id="amt" type="number" min="0.01" step="any" inputmode="decimal" value="${isMoney ? '5' : (5 / rate).toFixed(2)}"><input value="${esc(isMoney ? currency : 'kWh')}" readonly tabindex="-1"></div>
   </div>
-</div>`,
-    footer: `<button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-go>Generate token</button>`,
-  });
+</div>
+<p class="hint" id="preview"></p>`,
+  `<button class="btn alt" type="button" data-close>Cancel</button><button class="btn" type="button" data-go>Generate</button>`, true);
 
   const input = $('#amt');
   const preview = $('#preview');
@@ -786,22 +720,22 @@ function vendDialog(mode, account, repaint) {
     if (!Number.isFinite(value) || value <= 0) { preview.textContent = ''; return; }
     const kwh = isMoney ? value / rate : value;
     const amount = isMoney ? value : value * rate;
-    preview.textContent = `≈ ${kwh.toFixed(2)} kWh for ${amount.toFixed(2)} ${currency}`;
+    preview.textContent = `About ${kwh.toFixed(2)} kWh for ${amount.toFixed(2)} ${currency}.`;
   };
   input.addEventListener('input', update);
   update();
-  if (!isMobile()) input.focus();
+  input.focus();
 
   $('[data-go]').onclick = async () => {
     const value = Number(input.value);
     if (!Number.isFinite(value) || value <= 0) { input.classList.add('bad'); return toast('Enter an amount greater than zero.', 'bad'); }
     const button = $('[data-go]');
     button.disabled = true;
-    button.textContent = 'Generating…';
+    button.textContent = 'Working…';
     const result = await request('POST', '/api/vend', { accountId: account[0], mode: isMoney ? 'money' : 'unit', value, requestId });
     if (!result || result.error) {
       button.disabled = false;
-      button.textContent = 'Generate token';
+      button.textContent = 'Generate';
       return;
     }
     receiptDialog(result, customer, account, repaint);
@@ -817,29 +751,25 @@ function receiptDialog(result, customer, account, repaint) {
 
   const lines = [
     ['Date', stamp(result.time)],
-    ['Customer', customer[1] || account[1]],
+    ['User Coder', customer[1] || account[1]],
     ['Customer No.', account[1]],
     ['Meter No.', account[2]],
-    ['Tariff', account[3]],
-    ['Sales station', account[4]],
+    ['Categories', account[3]],
+    ['Sales Station', account[4]],
     ['Units', `${kwh.toFixed(2)} kWh`],
-    ['VAT included', `${vat.toFixed(2)} ${currency}`.trim()],
-    ['Amount paid', `${amount.toFixed(2)} ${currency}`.trim()],
-    ['Net of VAT', `${net.toFixed(2)} ${currency}`.trim()],
+    ['VAT', `${vat.toFixed(2)} ${currency}`.trim()],
+    ['Amount Paid', `${amount.toFixed(2)} ${currency}`.trim()],
+    ['Net Value', `${net.toFixed(2)} ${currency}`.trim()],
   ];
 
-  openDialog({
-    title: 'Selling card',
-    body: `<div class="receipt">
-  <h3>Selling card</h3>
-  <p class="receipt-sub">Give the token to the customer and print this card.</p>
+  openDialog('Selling Card', `<div class="rcpt">
+  <h3>Selling Card</h3>
   ${lines.map(([label, value]) => `<div class="row"><span>${esc(label)}</span><span>${esc(value)}</span></div>`).join('')}
   <div class="token"><small>Token</small><b>${esc(result.token)}</b></div>
-  ${result.demo ? '<p class="warn">Demo token. It will not work in a real meter until a certified STS token engine is connected.</p>' : ''}
-  ${result.replay ? '<p class="hint">This request was already processed — showing the original token.</p>' : ''}
+  ${result.demo ? '<p class="note">Demo token. It will not work in a real meter until a certified STS token engine is connected.</p>' : ''}
+  ${result.replay ? '<p class="note">This request was already processed, the original token is shown.</p>' : ''}
 </div>`,
-    footer: `<button class="btn" type="button" data-print>Print</button><button class="btn btn-primary" type="button" data-done>Done</button>`,
-  });
+  `<button class="btn alt" type="button" data-print>${icon('print', 'sm')} Print</button><button class="btn" type="button" data-done>Done</button>`);
 
   $('[data-print]').onclick = () => window.print();
   $('[data-done]').onclick = () => { closeDialog(); if (repaint) repaint(); };
@@ -857,24 +787,17 @@ function reportPage() {
     return all().filter(sale => [sale.time, sale.cust, sale.coder, sale.meter, sale.sta, sale.token].join(' ').toLowerCase().includes(term));
   };
 
-  $('#view').innerHTML = `<div class="page-head">
-  <div><h1>Sales report</h1><p>The latest 500 tokens issued from this back office.</p></div>
-  <div class="page-actions"><button class="btn" type="button" data-export>Export CSV</button></div>
+  $('#view').innerHTML = `<div class="tool">
+  <button type="button" data-export>${icon('export', 'sm')} Export CSV</button>
+  <span class="sep"></span>
 </div>
-<div class="toolbar"><input id="q" class="search" type="search" placeholder="Search customer, meter or token" aria-label="Search sales"></div>
-<div class="card">
-  <div class="table-scroll">
-    <table>
-      <thead><tr>${['Time', 'Customer', 'Meter No.', 'Station', 'Amount', 'Units', 'Token'].map(head => `<th>${head}</th>`).join('')}</tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-  <div class="list" id="cards"></div>
+<div class="gridw">
+  <table>
+    <thead><tr>${['Time', 'User Coder', 'Customer No.', 'Meter No.', 'Sales Station', 'Amount', 'Units', 'Token'].map(head => `<th>${head}</th>`).join('')}</tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
 </div>
-<div class="page-foot">
-  <div class="pager"><button type="button" id="prev" aria-label="Previous page">‹</button><span id="pageno"></span><button type="button" id="next" aria-label="Next page">›</button></div>
-  <span class="count" id="count"></span>
-</div>`;
+${footMarkup('Search customer, meter or token', true)}`;
 
   function paint() {
     const list = filtered();
@@ -886,28 +809,19 @@ function reportPage() {
     const totalKwh = list.reduce((sum, sale) => sum + num(sale.kwh), 0);
 
     $('#rows').innerHTML = slice.length
-      ? slice.map(sale => `<tr><td>${esc(stamp(sale.time))}</td><td>${esc(sale.coder || sale.cust)}</td><td>${esc(sale.meter)}</td><td>${esc(sale.sta)}</td><td>${esc(num(sale.amount).toFixed(2))} ${esc(sale.cur || '')}</td><td>${esc(num(sale.kwh).toFixed(2))}</td><td class="mono">${esc(sale.token)}</td></tr>`).join('')
-      : '<tr class="empty"><td colspan="7">No sales yet.</td></tr>';
+      ? slice.map(sale => `<tr><td>${esc(stamp(sale.time))}</td><td>${esc(sale.coder || '')}</td><td>${esc(sale.cust)}</td><td>${esc(sale.meter)}</td><td>${esc(sale.sta)}</td><td>${esc(num(sale.amount).toFixed(2))} ${esc(sale.cur || '')}</td><td>${esc(num(sale.kwh).toFixed(2))}</td><td class="mono">${esc(sale.token)}</td></tr>`).join('')
+      : '<tr class="empty"><td colspan="8">No sales yet.</td></tr>';
 
-    $('#cards').innerHTML = slice.length
-      ? slice.map(sale => `<div class="item">
-          <div class="item-main">
-            <div class="item-title">${esc(sale.coder || sale.cust)}</div>
-            <div class="item-sub">Meter ${esc(sale.meter)} · ${esc(stamp(sale.time))}</div>
-            <div class="item-sub mono">${esc(sale.token)}</div>
-          </div>
-          <div class="item-side"><b>${esc(num(sale.amount).toFixed(2))}</b><small>${esc(num(sale.kwh).toFixed(2))} kWh</small></div>
-        </div>`).join('')
-      : '<div class="empty-state">No sales yet.</div>';
-
+    $('#ps').value = String(ui.report.ps);
     $('#pageno').textContent = `${ui.report.page} / ${pages}`;
     $('#prev').disabled = ui.report.page <= 1;
     $('#next').disabled = ui.report.page >= pages;
-    $('#count').textContent = `${list.length} sale${list.length === 1 ? '' : 's'} · ${totalAmount.toFixed(2)} total · ${totalKwh.toFixed(2)} kWh`;
+    $('#count').textContent = `${list.length} sales, ${totalAmount.toFixed(2)} total, ${totalKwh.toFixed(2)} kWh`;
   }
 
   $('#prev').onclick = () => { ui.report.page--; paint(); };
   $('#next').onclick = () => { ui.report.page++; paint(); };
+  $('#ps').onchange = event => { ui.report.ps = Number(event.target.value); ui.report.page = 1; paint(); };
 
   let timer = null;
   $('#q').addEventListener('input', event => {
@@ -920,8 +834,8 @@ function reportPage() {
     const list = filtered();
     if (!list.length) return toast('Nothing to export.');
     downloadCsv(`sales-${fileStamp()}.csv`, [
-      ['Time', 'Customer No.', 'Customer', 'Meter No.', 'Station', 'Amount', 'VAT', 'Net', 'kWh', 'Currency', 'Token'],
-      ...list.map(sale => [stamp(sale.time), sale.cust, sale.coder, sale.meter, sale.sta, num(sale.amount).toFixed(2), num(sale.vat).toFixed(2), num(sale.net).toFixed(2), num(sale.kwh).toFixed(2), sale.cur || '', sale.token]),
+      ['Time', 'User Coder', 'Customer No.', 'Meter No.', 'Sales Station', 'Amount', 'VAT', 'Net', 'kWh', 'Currency', 'Token'],
+      ...list.map(sale => [stamp(sale.time), sale.coder, sale.cust, sale.meter, sale.sta, num(sale.amount).toFixed(2), num(sale.vat).toFixed(2), num(sale.net).toFixed(2), num(sale.kwh).toFixed(2), sale.cur || '', sale.token]),
     ]);
   };
 
@@ -931,16 +845,14 @@ function reportPage() {
 /* ----------------------------------------------------------------- password */
 
 function passwordPage() {
-  $('#view').innerHTML = `<div class="page-head"><div><h1>Password</h1><p>Change the password of ${esc(state.user || 'your account')}.</p></div></div>
-<div class="page-body">
-  <div class="card solid" style="max-width:460px;flex:none;padding:20px">
-    <div class="field"><label>Current password</label><input id="old" type="password" autocomplete="current-password"></div>
-    <div class="field"><label>New password (8+ characters)</label><input id="new" type="password" autocomplete="new-password"></div>
-    <div class="field"><label>Repeat new password</label><input id="repeat" type="password" autocomplete="new-password"></div>
-    <button class="btn btn-primary" id="save" type="button" style="width:100%">Save password</button>
-    <p class="hint">Changing the password signs out every other device.</p>
-  </div>
-</div>`;
+  $('#view').innerHTML = `<div class="pane"><div class="pw">
+  <h3>Change Password</h3>
+  <label>Old Password</label><input id="old" type="password" autocomplete="current-password">
+  <label>New Password (8+ characters)</label><input id="new" type="password" autocomplete="new-password">
+  <label>Repeat New Password</label><input id="repeat" type="password" autocomplete="new-password">
+  <button class="btn big" id="save" type="button">Save</button>
+  <p class="hint">Changing the password signs out every other device.</p>
+</div></div>`;
 
   $('#save').onclick = async () => {
     const oldPassword = $('#old').value;
@@ -952,7 +864,7 @@ function passwordPage() {
     button.textContent = 'Saving…';
     const result = await request('POST', '/api/password', { oldPassword, newPassword });
     button.disabled = false;
-    button.textContent = 'Save password';
+    button.textContent = 'Save';
     if (!result || result.error) return;
     if (result.token) { TOKEN = result.token; sessionStorage.setItem(TOKEN_KEY, TOKEN); }
     $('#old').value = $('#new').value = $('#repeat').value = '';
@@ -965,14 +877,10 @@ function passwordPage() {
 async function advancedPage() {
   const counts = Object.keys(LIBS).map(name => `<div class="stat"><span>${esc(name.replace(' Library', ''))}</span><b>${(state.libs[name] || []).length}</b></div>`).join('');
 
-  $('#view').innerHTML = `<div class="page-head">
-  <div><h1>System</h1><p>Signed in as ${esc(state.user)}${state.company ? ` · ${esc(state.company)}` : ''}</p></div>
-  <div class="page-actions"><a class="btn" href="guide.html">Open guide</a></div>
-</div>
-<div class="page-body">
+  $('#view').innerHTML = `<div class="pane">
   <div class="stats">${counts}<div class="stat"><span>Sales (latest 500)</span><b>${(state.tx || []).length}</b></div></div>
-  <h2 class="section-title">Service</h2>
-  <div class="stat" id="health"><span>Status</span><b>Checking…</b></div>
+  <h5 style="margin:0 0 8px;font-size:12px;text-transform:uppercase;color:#6b6250">Service</h5>
+  <div class="stat" id="health" style="max-width:420px"><span>Status</span><b>Checking…</b></div>
 </div>`;
 
   const health = await request('GET', '/api/health', undefined, { quiet: true, timeout: 8000 });
@@ -983,7 +891,7 @@ async function advancedPage() {
     return;
   }
   const demo = health.tokenEngine === 'demo';
-  host.innerHTML = `<span>Status</span><b>${health.ok ? 'Healthy' : 'Degraded'}</b>
+  host.innerHTML = `<span>Service status</span><b>${health.ok ? 'Healthy' : 'Degraded'}</b>
     <p class="hint">Database ${esc(health.database || '?')} · token engine ${esc(health.tokenEngine || '?')}</p>
     ${demo ? '<p class="warn">Demo tokens are active. They will not work in real meters until lib/sts.js is connected to a certified STS token engine.</p>' : ''}`;
 }
@@ -992,26 +900,25 @@ async function advancedPage() {
 
 function guidePage() {
   const steps = [
-    ['Sign in', 'Open the site and sign in with your company name, user name and password.', 'The company name is not case sensitive.'],
-    ['Register a meter', 'Library Center → Meter Library → New. Enter the meter number exactly as printed on the meter and choose its type (energy, water or gas).', 'Meter numbers are 6–20 digits.'],
-    ['Register a customer', 'Library Center → Customer Library → New. Name is required; address, phone and e-mail are optional.', 'One customer can own several meters.'],
-    ['Set a tariff', 'Library Center → Price Library → New. Enter the price per kWh, the VAT percentage and the currency.', 'Prices are VAT inclusive: the customer pays the amount and VAT is shown as the included portion.'],
-    ['Create a sales station', 'Optional. Library Center → District Library, then Sales Station Library, to record where the sale happened.', 'Useful for per-station reporting.'],
-    ['Open an account', 'Library Center → Account Library → New. Link the customer, the meter, the tariff and the sales station.', 'Vending only works for accounts that exist here.'],
-    ['Sell credit', 'Top-up Center, select the customer, then Sell by amount or Sell by units. Enter the value and press Generate token.', 'Each sale creates a 20-digit token and a selling card.'],
-    ['Hand over the token', 'Print the selling card or read the token to the customer. The customer types the 20 digits on the meter keypad to load the credit.', 'The token is single-use for that meter.'],
+    ['Sign In', 'Open the site and sign in with your company name, user name and password.', 'The company name is not case sensitive.'],
+    ['Register A Meter', 'Library Center → Meter Library → New. Enter the meter number exactly as printed on the meter and choose its type: energy, water or gas.', 'Meter numbers are 6-20 digits.'],
+    ['Register A Customer', 'Library Center → Customer Library → New. Name is required, address, phone and e-mail are optional.', 'One customer can own several meters.'],
+    ['Set A Price', 'Library Center → Price Library → New. Enter the price per kWh, the VAT percentage and the currency.', 'Prices are VAT inclusive: the customer pays the amount and VAT is shown as the included portion.'],
+    ['Create A Sales Station', 'Optional. Library Center → District Library, then Sales Station Library, to record where the sale happened.', 'Useful for per-station reporting.'],
+    ['Open An Account', 'Library Center → Account Library → New. Link the customer, the meter, the price category and the sales station.', 'Vending only works for accounts that exist here.'],
+    ['Sell Credit', 'Top-up Center, select the customer, then Sell by Amount or Sell by Units. Enter the value and press Generate.', 'Each sale creates a 20 digit token and a selling card.'],
+    ['Hand Over The Token', 'Print the selling card or read the token to the customer. The customer types the 20 digits on the meter keypad to load the credit.', 'The token is meant for that meter only.'],
   ];
 
-  $('#view').innerHTML = `<div class="page-head"><div><h1>How to use Yomin STS</h1><p>Setup, daily vending, deployment and token notes.</p></div></div>
-<div class="page-body"><div class="prose">
-  <p>Yomin STS is a prepaid vending back office for electricity, water and gas meters. You keep meters, customers, tariffs and sales stations in one place, then sell credit and issue a token that the customer types into the meter.</p>
+  $('#view').innerHTML = `<div class="pane"><div class="prose">
+  <p>Yomin STS is a prepaid vending back office for electricity, water and gas meters. You keep meters, customers, prices and sales stations in one place, then sell credit and issue a token that the customer types into the meter.</p>
 
-  <h2>Daily workflow</h2>
+  <h2>Daily Workflow</h2>
   <ol class="steps">
     ${steps.map(([title, body, note]) => `<li><h3>${esc(title)}</h3><p>${esc(body)}</p>${note ? `<p class="hint">${esc(note)}</p>` : ''}</li>`).join('')}
   </ol>
 
-  <h2>Installing and hosting</h2>
+  <h2>Installing And Hosting</h2>
   <p>The system is a static website plus one serverless API, so it runs on any Node hosting. The supported setup is Vercel with a Neon (Postgres) database.</p>
   <ul>
     <li>Create a Neon database and copy its connection string.</li>
@@ -1021,22 +928,22 @@ function guidePage() {
   </ul>
   <p class="note">Tables are created automatically on the first request. <code>ADMIN_PASSWORD</code> is only read while the users table is empty.</p>
 
-  <h2>Running it locally</h2>
+  <h2>Running It Locally</h2>
   <ul>
     <li><code>npm install</code> once</li>
-    <li>copy <code>.env.example</code> to <code>.env</code> and fill in the database URL and secret</li>
+    <li>copy <code>.env.example</code> to <code>.env</code> and fill in the database URL and the secret</li>
     <li><code>npm run dev</code> and open <code>http://localhost:3000</code></li>
     <li><code>npm test</code> runs the unit tests</li>
   </ul>
 
-  <h2>Android app</h2>
+  <h2>Android App</h2>
   <p>The same pages run inside a Capacitor shell. Set <code>window.API_BASE</code> in <code>public/assets/config.js</code> to your Vercel address, then run <code>npm run android:add</code>, <code>android:sync</code> and <code>android:open</code>, and build the APK in Android Studio.</p>
 
-  <h2>Real tokens</h2>
-  <p>This deployment issues <b>demo</b> tokens: correct format, but random digits that a real meter will reject. Production tokens are IEC 62055-41 tokens encrypted with your vending and decoder keys, which belong in an HSM or a certified key management system — never in this repository.</p>
-  <p>When you have your certified token engine, replace <code>generateToken()</code> in <code>lib/sts.js</code> with a call to it and keep the return shape <code>{ token, demo: false }</code>. Nothing else has to change, and the demo banner disappears on its own.</p>
+  <h2>Real Tokens</h2>
+  <p>This deployment issues <b>demo</b> tokens: correct format, but random digits that a real meter will reject. Production tokens are IEC 62055-41 tokens encrypted with your vending and decoder keys, which belong in an HSM or a certified key management system, never in this repository.</p>
+  <p>When you have your certified token engine, replace <code>generateToken()</code> in <code>lib/sts.js</code> with a call to it and keep the return shape <code>{ token, demo: false }</code>. Nothing else has to change, and the demo warning disappears on its own.</p>
 
-  <h2>Everyday questions</h2>
+  <h2>Everyday Questions</h2>
   <ul>
     <li><b>A save was rejected because the library changed.</b> Someone else edited the same library. Reload the page, the newest data is kept.</li>
     <li><b>The same sale was submitted twice.</b> Retries are keyed, so the second request returns the original token instead of charging twice.</li>
@@ -1049,16 +956,14 @@ function guidePage() {
 /* -------------------------------------------------------------------- start */
 
 function splash(message) {
-  const root = $('#app');
-  root.className = 'app';
-  root.innerHTML = `<div class="loading">${esc(message)}</div>`;
+  $('#app').innerHTML = `<div class="loading">${esc(message)}</div>`;
 }
 
 function render() {
   const route = state.route;
   shell(route);
   if (route.page === 'library') libPage(route);
-  else if (route.page === 'vending') vendPage(route);
+  else if (route.page === 'vending') vendPage();
   else if (route.page === 'report') reportPage();
   else if (route.page === 'password') passwordPage();
   else if (route.page === 'guide') guidePage();
@@ -1072,11 +977,9 @@ async function start(route) {
   splash('Loading…');
   const data = await request('GET', '/api/data', undefined, { quiet: true });
   if (!data || data.error) {
-    const root = $('#app');
-    root.className = 'app';
-    root.innerHTML = `<div class="loading">
+    $('#app').innerHTML = `<div class="loading">
       <p>${esc((data && data.error) || 'Cannot load data.')}</p>
-      <button class="btn btn-primary" type="button" onclick="location.reload()">Retry</button>
+      <button class="btn" type="button" onclick="location.reload()">Retry</button>
     </div>`;
     return;
   }
@@ -1089,16 +992,6 @@ async function start(route) {
   state.demo = !!data.demo;
 
   render();
-
-  MOBILE_MQ.addEventListener('change', () => {
-    closeDialog();
-    closeDrawer();
-    if (state.route) render();
-  });
-}
-
-function closeDrawer() {
-  document.body.classList.remove('is-drawer');
 }
 
 window.STS = { start, login, hasToken: () => !!TOKEN };

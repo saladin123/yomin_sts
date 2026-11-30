@@ -31,20 +31,27 @@ vercel.json             output directory + security headers
 All pages share the same shell. Every page except `index.html` sends you back to the login screen when
 there is no session.
 
-## Two layouts, one code base
+## Desktop and phone
 
-The frontend adapts to the screen instead of serving two builds:
+The look follows the reference vending system: icon toolbar across the top, navigation rail on the
+left, tab strip, data grid and a pager footer. Icons are inline SVG, so nothing depends on an emoji
+font or an icon download.
+
+The same pages adapt to the screen; there is no second build to keep in sync.
 
 | | Desktop (861px and wider) | Phone (860px and narrower) |
 |---|---|---|
-| Navigation | top bar with all centres, left rail | app bar with a drawer, bottom tab bar |
-| Libraries | data table with a toolbar and pager | cards with search, a `＋` button and an action sheet |
-| Vending | pick a row, then `Sell by amount` / `Sell by units` in the rail | tap a customer card, choose in a bottom sheet |
-| Dialogs | centred dialog | bottom sheet |
-| Editing | double-click a row | tap a card, then `⋯` → Edit |
+| Top bar | icons with labels, user and logout | icons only, user hidden |
+| Navigation rail | always visible on the left | slides in from the left with the ☰ button |
+| Data grid | full width | scrolls horizontally, first column stays readable |
+| Toolbar | one row of labelled buttons | wraps onto a second row |
+| Dialogs | centred window | full width, scrollable body |
 
-Both layouts talk to the same API and share the same code path; only the markup and CSS differ, so a
-tablet resize swaps layouts without losing the page.
+## User guide
+
+`guide.html` is written for operators, not developers: the daily workflow from registering a meter to
+handing over the token, the deployment and local-development steps, the Android build, and what demo
+tokens mean.
 
 ## Local development
 
@@ -122,11 +129,7 @@ Each library page supports search, paging, add/edit/remove, remove all, **Export
 **Import CSV**. Import matches rows by the first column (the Id), skips duplicates, and reports how
 many rows were added, skipped or invalid. CSV files open directly in Excel.
 
-## User guide
-
-`guide.html` is written for operators, not developers: the daily workflow from registering a meter to
-handing over the token, the deployment and local-development steps, the Android build, and what demo
-tokens mean. It is the page to open when someone asks "how do I use this?".
+The guide page in the app covers the whole workflow end to end; this file only documents the code.
 
 ## Android app
 
