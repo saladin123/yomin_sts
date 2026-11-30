@@ -380,6 +380,22 @@ async function persist(name, rows) {
   return true;
 }
 
+const isPhone = () => window.matchMedia('(max-width: 860px)').matches;
+
+/** Bottom-sheet style menu used on phones, in the same beige dialog shell. */
+function actionSheet(title, actions) {
+  openDialog(title, `<div class="sheet">${actions.map(action => `<button type="button" class="sheet-row${action.danger ? ' danger' : ''}" data-choice="${action.key}">${icon(action.icon, 'sm')}<span>${esc(action.label)}</span></button>`).join('')}</div>`,
+    '<button class="btn alt" type="button" data-close>Cancel</button>');
+  document.querySelectorAll('#ov [data-choice]').forEach(button => {
+    button.onclick = () => {
+      const key = button.dataset.choice;
+      closeDialog();
+      const action = actions.find(item => item.key === key);
+      if (action && action.run) action.run();
+    };
+  });
+}
+
 function footMarkup(searchPlaceholder, withPager) {
   return `<div class="foot">
   <select id="ps" aria-label="Rows per page">${PAGE_SIZES.map(size => `<option value="${size}">${size}</option>`).join('')}</select>
@@ -415,8 +431,13 @@ function libPage(route) {
     <tbody id="rows"></tbody>
   </table>
 </div>
+<div class="cards" id="cards"></div>
 ${footMarkup(`Search ${name.replace(' Library', '').toLowerCase()}`, true)}
-<input type="file" id="csvFile" accept=".csv,text/csv" hidden>`;
+<input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+<div class="actionbar">
+  <button type="button" class="primary" data-act="new">${icon('add', 'sm')} New</button>
+  <button type="button" data-act="more">${icon('menu', 'sm')} More</button>
+</div>`;
 
   function paint() {
     const list = filtered();
@@ -428,6 +449,17 @@ ${footMarkup(`Search ${name.replace(' Library', '').toLowerCase()}`, true)}
     $('#rows').innerHTML = slice.length
       ? slice.map(({ row, idx }) => `<tr data-idx="${idx}" class="${ui.lib.sel === idx ? 'sel' : ''}">${cfg.display(row).map(cell => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')
       : `<tr class="empty"><td colspan="${cfg.cols.length}">${ui.lib.q ? 'No matches for this search.' : 'No records yet. Use New to add the first one.'}</td></tr>`;
+
+    $('#cards').innerHTML = slice.length
+      ? slice.map(({ row, idx }) => {
+        const cells = cfg.display(row);
+        const side = cells.slice(1).filter(Boolean).join('  ·  ');
+        return `<div class="row-card${ui.lib.sel === idx ? ' sel' : ''}" data-idx="${idx}">
+          <div class="rc-main"><b>${esc(cells[0])}</b><small>${esc(side || '—')}</small></div>
+          <div class="rc-chev">›</div>
+        </div>`;
+      }).join('')
+      : `<div class="empty-state">${ui.lib.q ? 'No matches for this search.' : 'No records yet. Tap New to add the first one.'}</div>`;
 
     $('#ps').value = String(ui.lib.ps);
     $('#pageno').textContent = `${ui.lib.page} / ${pages}`;
@@ -554,6 +586,11 @@ ${footMarkup(`Search ${name.replace(' Library', '').toLowerCase()}`, true)}
     }
   }
 
+  const rowMenu = () => actionSheet('Record', [
+    { key: 'edit', icon: 'edit', label: 'Edit this record', run: () => openForm(ui.lib.sel) },
+    { key: 'del', icon: 'remove', label: 'Remove this record', danger: true, run: removeSelected },
+  ]);
+
   function runAction(action) {
     if (action === 'new') return openForm(null);
     if (action === 'edit') {
@@ -564,6 +601,13 @@ ${footMarkup(`Search ${name.replace(' Library', '').toLowerCase()}`, true)}
     if (action === 'clear') return removeAll();
     if (action === 'export') return exportCsv();
     if (action === 'import') return $('#csvFile').click();
+    if (action === 'more') return actionSheet('Library actions', [
+      { key: 'edit', icon: 'edit', label: 'Edit selected', run: () => runAction('edit') },
+      { key: 'del', icon: 'remove', label: 'Remove selected', danger: true, run: removeSelected },
+      { key: 'export', icon: 'export', label: 'Export CSV', run: exportCsv },
+      { key: 'import', icon: 'import', label: 'Import CSV', run: () => $('#csvFile').click() },
+      { key: 'clear', icon: 'clear', label: 'Remove all rows', danger: true, run: removeAll },
+    ]);
   }
 
   $('#view').addEventListener('click', event => {
@@ -573,6 +617,13 @@ ${footMarkup(`Search ${name.replace(' Library', '').toLowerCase()}`, true)}
     if (row) {
       ui.lib.sel = Number(row.dataset.idx);
       paint();
+      return;
+    }
+    const card = event.target.closest('.row-card[data-idx]');
+    if (card) {
+      ui.lib.sel = Number(card.dataset.idx);
+      paint();
+      if (isPhone()) rowMenu();
     }
   });
   $('#view').addEventListener('dblclick', event => {
@@ -626,7 +677,13 @@ function vendPage() {
     <tbody id="rows"></tbody>
   </table>
 </div>
-${footMarkup('Search customer, meter or station', false)}`;
+<div class="cards" id="cards"></div>
+${footMarkup('Search customer, meter or station', false)}
+<div class="actionbar">
+  <button type="button" class="primary" data-v="Money">${icon('money', 'sm')} Sell Amount</button>
+  <button type="button" data-v="Unit">${icon('unit', 'sm')} Sell Units</button>
+  <button type="button" class="icon-only" data-v="Refresh" aria-label="Refresh">${icon('refresh', 'sm')}</button>
+</div>`;
 
   function paint() {
     const search = ui.vend.q.trim().toLowerCase();
@@ -642,6 +699,20 @@ ${footMarkup('Search customer, meter or station', false)}`;
         return `<tr data-idx="${idx}" class="${ui.vend.sel === idx ? 'sel' : ''}"><td>${esc(row[1])}</td><td>${esc(detail.name)}</td><td>${esc(row[2])}</td><td>${esc(row[4])}</td><td>${esc(detail.meter[2])}</td><td>${esc(row[3])}</td><td>${esc(detail.currency)}</td><td>${esc(detail.vat)}</td></tr>`;
       }).join('')
       : `<tr class="empty"><td colspan="8">${accountRows().length ? 'No matches for this search.' : 'No customer accounts yet. Create one in the Account Library.'}</td></tr>`;
+
+    $('#cards').innerHTML = list.length
+      ? list.map(({ row, idx }) => {
+        const detail = info(row);
+        return `<div class="row-card${ui.vend.sel === idx ? ' sel' : ''}" data-idx="${idx}">
+          <div class="rc-main">
+            <b>${esc(detail.name)}</b>
+            <small>${esc(row[1])}  ·  Meter ${esc(row[2])}</small>
+            <small>${esc(row[4])}  ·  ${esc(row[3])}  ·  ${esc(detail.currency)} ${esc(detail.rate)}/kWh</small>
+          </div>
+          <div class="rc-chev">›</div>
+        </div>`;
+      }).join('')
+      : `<div class="empty-state">${accountRows().length ? 'No matches for this search.' : 'No customer accounts yet. Create one in the Account Library.'}</div>`;
 
     $('#count').textContent = `${list.length} account${list.length === 1 ? '' : 's'}`;
     const meta = $('#tabMeta');
@@ -661,6 +732,11 @@ ${footMarkup('Search customer, meter or station', false)}`;
     sell(mode);
   };
 
+  const sellSheet = () => actionSheet('Sell credit', [
+    { key: 'Money', icon: 'money', label: 'Sell by amount', run: () => sell('Money') },
+    { key: 'Unit', icon: 'unit', label: 'Sell by units', run: () => sell('Unit') },
+  ]);
+
   $('#view').addEventListener('click', event => {
     const action = event.target.closest('[data-v]');
     if (action) return action.dataset.v === 'Refresh' ? location.reload() : handle(action.dataset.v);
@@ -668,6 +744,13 @@ ${footMarkup('Search customer, meter or station', false)}`;
     if (row) {
       ui.vend.sel = Number(row.dataset.idx);
       paint();
+      return;
+    }
+    const card = event.target.closest('.row-card[data-idx]');
+    if (card) {
+      ui.vend.sel = Number(card.dataset.idx);
+      paint();
+      if (isPhone()) sellSheet();
     }
   });
   $('#view').addEventListener('dblclick', event => {
@@ -797,7 +880,11 @@ function reportPage() {
     <tbody id="rows"></tbody>
   </table>
 </div>
-${footMarkup('Search customer, meter or token', true)}`;
+<div class="cards" id="cards"></div>
+${footMarkup('Search customer, meter or token', true)}
+<div class="actionbar">
+  <button type="button" class="primary" data-export>${icon('export', 'sm')} Export CSV</button>
+</div>`;
 
   function paint() {
     const list = filtered();
@@ -811,6 +898,17 @@ ${footMarkup('Search customer, meter or token', true)}`;
     $('#rows').innerHTML = slice.length
       ? slice.map(sale => `<tr><td>${esc(stamp(sale.time))}</td><td>${esc(sale.coder || '')}</td><td>${esc(sale.cust)}</td><td>${esc(sale.meter)}</td><td>${esc(sale.sta)}</td><td>${esc(num(sale.amount).toFixed(2))} ${esc(sale.cur || '')}</td><td>${esc(num(sale.kwh).toFixed(2))}</td><td class="mono">${esc(sale.token)}</td></tr>`).join('')
       : '<tr class="empty"><td colspan="8">No sales yet.</td></tr>';
+
+    $('#cards').innerHTML = slice.length
+      ? slice.map(sale => `<div class="row-card">
+          <div class="rc-main">
+            <b>${esc(sale.coder || sale.cust)}</b>
+            <small>Meter ${esc(sale.meter)}  ·  ${esc(stamp(sale.time))}</small>
+            <small class="mono">${esc(sale.token)}</small>
+          </div>
+          <div class="rc-side"><b>${esc(num(sale.amount).toFixed(2))}</b><small>${esc(num(sale.kwh).toFixed(2))} kWh</small></div>
+        </div>`).join('')
+      : '<div class="empty-state">No sales yet.</div>';
 
     $('#ps').value = String(ui.report.ps);
     $('#pageno').textContent = `${ui.report.page} / ${pages}`;

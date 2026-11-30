@@ -43,8 +43,8 @@ The same pages adapt to the screen; there is no second build to keep in sync.
 |---|---|---|
 | Top bar | icons with labels, user and logout | icons only, user hidden |
 | Navigation rail | always visible on the left | slides in from the left with the ☰ button |
-| Data grid | full width | scrolls horizontally, first column stays readable |
-| Toolbar | one row of labelled buttons | wraps onto a second row |
+| Data list | data grid with sticky header | card list, tap a row for its actions |
+| Actions | toolbar across the top | bottom action bar plus an action sheet |
 | Dialogs | centred window | full width, scrollable body |
 
 ## User guide
@@ -166,6 +166,7 @@ library save round trip, conflict detection and vending:
 ``bash
 STS_PASSWORD=your-admin-password npm run smoke -- https://your-project.vercel.app
 ``
+
 
 
 
