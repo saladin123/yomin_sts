@@ -125,10 +125,16 @@ async function init() {
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS tx_req_uidx ON tx(req)`;
   await sql`CREATE INDEX IF NOT EXISTS attempts_ip_ts_idx ON attempts(ip, ts)`;
 
-  const existing = await sql`SELECT 1 AS x FROM users LIMIT 1`;
+  // The first account is created from ADMIN_COMPANY / ADMIN_USER / ADMIN_PASSWORD.
+  // Adding a new pair later creates an additional account and leaves existing ones alone.
+  const adminCompany = text(process.env.ADMIN_COMPANY || 'yomin').toLowerCase();
+  const adminUser = text(process.env.ADMIN_USER || 'admin61').toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD;
+
+  const existing = await sql`SELECT 1 AS x FROM users WHERE company = ${adminCompany} AND username = ${adminUser}`;
   if (!existing.length) {
-    if (!process.env.ADMIN_PASSWORD) throw new Error('Set ADMIN_PASSWORD in the environment variables before first use.');
-    await setUser('yomin', 'admin61', process.env.ADMIN_PASSWORD);
+    if (!adminPassword) throw new Error('Set ADMIN_PASSWORD in the environment variables before first use.');
+    await setUser(adminCompany, adminUser, adminPassword);
   }
   for (const name of LIBS) {
     await sql`INSERT INTO libs(name, rows) VALUES(${name}, ${JSON.stringify(SEED[name])}) ON CONFLICT (name) DO NOTHING`;

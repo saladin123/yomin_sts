@@ -52,7 +52,7 @@ const indexFile = path.join(OUT, 'index.html');
 let index = fs.readFileSync(indexFile, 'utf8');
 index = index.replace(
   '<div class="tag">',
-  '<div class="tag" style="margin-top:14px"><b>Offline demo</b> - company <b>yomin</b>, user <b>admin61</b>, password <b>admin</b><br>Data stays on this computer.</div>\n<div class="tag">',
+  '<div class="tag" style="margin-top:14px"><b>Offline demo</b> - company <b>YOMIN-ELECTRIC2</b>, user <b>Admin317</b>, password <b>123456</b><br>Data stays on this computer.</div>\n<div class="tag">',
 );
 fs.writeFileSync(indexFile, index, 'utf8');
 
@@ -60,9 +60,8 @@ fs.writeFileSync(path.join(OUT, 'START-HERE.txt'), [
   'YOMIN STS - offline demo',
   '',
   '1. Open index.html in Chrome, Edge or Firefox (double-click is fine).',
-  '2. Sign in with the password:  admin',
-  '   (company yomin and user admin61 are already filled in; the link under the',
-  '    password field lets you change them)',
+  '2. Sign in with the password:  123456',
+  '   (company YOMIN-ELECTRIC2 and user Admin317 are already filled in)',
   '3. Nothing is sent over the internet. Everything you add is stored in this',
   '   browser only, on this computer.',
   '',
@@ -74,4 +73,5 @@ fs.writeFileSync(path.join(OUT, 'START-HERE.txt'), [
 
 console.log(`Offline build written to ${OUT}`);
 console.log(`${pages.length} pages, ${fs.readdirSync(path.join(OUT, 'assets')).length} assets`);
+
 

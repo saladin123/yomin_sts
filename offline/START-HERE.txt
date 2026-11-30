@@ -1,9 +1,8 @@
 YOMIN STS - offline demo
 
 1. Open index.html in Chrome, Edge or Firefox (double-click is fine).
-2. Sign in with the password:  admin
-   (company yomin and user admin61 are already filled in; the link under the
-    password field lets you change them)
+2. Sign in with the password:  123456
+   (company YOMIN-ELECTRIC2 and user Admin317 are already filled in)
 3. Nothing is sent over the internet. Everything you add is stored in this
    browser only, on this computer.
 

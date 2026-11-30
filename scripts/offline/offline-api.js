@@ -11,9 +11,9 @@
   'use strict';
 
   const KEY = 'yomin-sts-offline-v1';
-  const COMPANY = 'yomin';
-  const USER = 'admin61';
-  const DEFAULT_PASSWORD = 'admin';
+  const COMPANY = 'yomin-electric2';
+  const USER = 'admin317';
+  const DEFAULT_PASSWORD = '123456';
 
   const SEED = () => ({
     password: DEFAULT_PASSWORD,
@@ -157,3 +157,4 @@
     return fail(404, 'Not found.');
   };
 })();
+
