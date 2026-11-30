@@ -1,0 +1,14 @@
+YOMIN STS - offline demo
+
+1. Open index.html in Chrome, Edge or Firefox (double-click is fine).
+2. Sign in with:
+      Company name: yomin
+      User name:    admin61
+      Password:     admin
+3. Nothing is sent over the internet. Everything you add is stored in this
+   browser only, on this computer.
+
+To reset the demo to its starting data, open the site, press F12, then
+Console, and run:  localStorage.removeItem("yomin-sts-offline-v1")
+
+Tokens produced here are demo tokens and will not work in a real meter.

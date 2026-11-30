@@ -170,3 +170,14 @@ STS_PASSWORD=your-admin-password npm run smoke -- https://your-project.vercel.ap
 
 
 
+
+## Offline demo for customers
+
+`npm run offline` builds a self-contained folder at `offline/` - copy it to a USB stick or a
+shared drive and the customer double-clicks `index.html`. No server, no internet, no database:
+a small shim answers the API from the browser's own storage.
+
+- Sign in with company `yomin`, user `admin61`, password `admin`.
+- Everything is stored in that browser only; nothing is uploaded.
+- Tokens are demo tokens, exactly like the hosted build until a certified engine is connected.
+- To reset the demo, clear `yomin-sts-offline-v1` from the browser's local storage.

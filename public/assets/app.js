@@ -8,7 +8,7 @@
 const $ = sel => document.querySelector(sel);
 const API = (window.API_BASE || '').replace(/\/+$/, '');
 const TOKEN_KEY = 'sts_t';
-const PAGE_SIZES = [20, 50, 100, 500];
+const PAGE_SIZES = [20, 50, 100, 500, 3000];
 const METER_TYPES = ['Energy Meter', 'Water Meter', 'Gas Meter'];
 
 let TOKEN = sessionStorage.getItem(TOKEN_KEY) || '';
@@ -288,7 +288,7 @@ function shell(route) {
   root.innerHTML = `
 <header>
   <button class="burger" type="button" data-drawer aria-label="Menu">${icon('menu')}</button>
-  <div class="logo"><img src="logo-icon.png" alt="Yomin"></div>
+  <div class="logo"><img src="logo-icon.png" alt="Yomin"><b>YOMIN</b></div>
   <nav id="tops">${NAV.map(navLink).join('')}<a href="#" class="quit" data-quit>${icon('quit')}<span>Quit Center</span></a></nav>
   <div id="who"><span class="who-name">Welcome, ${esc(state.user)}${state.company ? ` (${esc(state.company)})` : ''}</span><a href="#" class="logout" data-quit>Logout</a></div>
 </header>
@@ -296,7 +296,7 @@ function shell(route) {
   <aside id="rail">${railFor(route)}</aside>
   <div class="scrim" data-scrim></div>
   <main>
-    <div class="tabs"><span>${esc(route.title || SECTION_TITLE[route.page] || '')}</span><em id="tabMeta"></em></div>
+    <div class="tabs"><span class="tab" id="tabTitle">${icon('library', 'sm')}<span>${esc(route.title || SECTION_TITLE[route.page] || '')}</span><b data-tabclose aria-label="Close tab">✕</b></span><em id="tabMeta"></em></div>
     <div id="view"></div>
   </main>
 </div>
@@ -308,6 +308,10 @@ function shell(route) {
   document.querySelectorAll('[data-quit]').forEach(node => node.addEventListener('click', event => {
     event.preventDefault();
     logout();
+  }));
+
+  document.querySelectorAll('[data-tabclose]').forEach(node => node.addEventListener('click', () => {
+    location.href = 'topup.html';
   }));
 }
 
@@ -400,7 +404,7 @@ function footMarkup(searchPlaceholder, withPager) {
   return `<div class="foot">
   <select id="ps" aria-label="Rows per page">${PAGE_SIZES.map(size => `<option value="${size}">${size}</option>`).join('')}</select>
   ${withPager ? '<div class="pager"><button type="button" id="prev" aria-label="Previous page">‹</button><span id="pageno"></span><button type="button" id="next" aria-label="Next page">›</button></div>' : ''}
-  <input id="q" type="search" placeholder="${esc(searchPlaceholder)}" aria-label="Search">
+  <input id="q" type="search" placeholder="Please input the key word to search" aria-label="Search">
   <span class="count r" id="count"></span>
 </div>`;
 }
@@ -420,9 +424,9 @@ function libPage(route) {
   <button type="button" data-act="new">${icon('add', 'sm')} New</button>
   <button type="button" data-act="edit">${icon('edit', 'sm')} Edit</button>
   <button type="button" class="danger" data-act="del">${icon('remove', 'sm')} Remove</button>
-  <button type="button" class="danger" data-act="clear">${icon('clear', 'sm')} Remove All</button>
-  <button type="button" data-act="export">${icon('export', 'sm')} Export CSV</button>
-  <button type="button" data-act="import">${icon('import', 'sm')} Import CSV</button>
+  <button type="button" class="danger" data-act="clear">${icon('clear', 'sm')} RemoveAll</button>
+  <button type="button" data-act="export">${icon('export', 'sm')} Export to Excel</button>
+  <button type="button" data-act="import">${icon('import', 'sm')} Import to Excel</button>
   <span class="sep"></span>
 </div>
 <div class="gridw">
@@ -462,10 +466,10 @@ ${footMarkup(`Search ${name.replace(' Library', '').toLowerCase()}`, true)}
       : `<div class="empty-state">${ui.lib.q ? 'No matches for this search.' : 'No records yet. Tap New to add the first one.'}</div>`;
 
     $('#ps').value = String(ui.lib.ps);
-    $('#pageno').textContent = `${ui.lib.page} / ${pages}`;
+    $('#pageno').textContent = list.length ? `Page ${ui.lib.page} of ${pages}` : 'Page 0 of 0';
     $('#prev').disabled = ui.lib.page <= 1;
     $('#next').disabled = ui.lib.page >= pages;
-    $('#count').textContent = list.length ? `Displaying ${start + 1} to ${Math.min(start + ui.lib.ps, list.length)} of ${list.length} items` : 'Nothing to display';
+    $('#count').textContent = `Displaying ${list.length ? start + 1 : 0} to ${list.length ? Math.min(start + ui.lib.ps, list.length) : 0} of ${list.length} items`;
     const meta = $('#tabMeta');
     if (meta) meta.textContent = `${rows().length} records`;
   }
@@ -871,7 +875,7 @@ function reportPage() {
   };
 
   $('#view').innerHTML = `<div class="tool">
-  <button type="button" data-export>${icon('export', 'sm')} Export CSV</button>
+  <button type="button" data-export>${icon('export', 'sm')} Export to Excel</button>
   <span class="sep"></span>
 </div>
 <div class="gridw">
@@ -883,7 +887,7 @@ function reportPage() {
 <div class="cards" id="cards"></div>
 ${footMarkup('Search customer, meter or token', true)}
 <div class="actionbar">
-  <button type="button" class="primary" data-export>${icon('export', 'sm')} Export CSV</button>
+  <button type="button" class="primary" data-export>${icon('export', 'sm')} Export to Excel</button>
 </div>`;
 
   function paint() {
@@ -911,7 +915,7 @@ ${footMarkup('Search customer, meter or token', true)}
       : '<div class="empty-state">No sales yet.</div>';
 
     $('#ps').value = String(ui.report.ps);
-    $('#pageno').textContent = `${ui.report.page} / ${pages}`;
+    $('#pageno').textContent = list.length ? `Page ${ui.report.page} of ${pages}` : 'Page 0 of 0';
     $('#prev').disabled = ui.report.page <= 1;
     $('#next').disabled = ui.report.page >= pages;
     $('#count').textContent = `${list.length} sales, ${totalAmount.toFixed(2)} total, ${totalKwh.toFixed(2)} kWh`;
@@ -1094,5 +1098,8 @@ async function start(route) {
 
 window.STS = { start, login, hasToken: () => !!TOKEN };
 })();
+
+
+
 
 
