@@ -6,45 +6,89 @@
 <body>
 <section id="login"><form id="f" novalidate>
 <img class="lg" src="logo.png" alt="Yomin"><h1>Login</h1>
-<label for="c">Company Name</label><input id="c" name="company" autocomplete="organization" autocapitalize="none" spellcheck="false" required>
-<label for="u">User Name</label><input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-<label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+<p class="login-hint" id="hint">Enter your password to start</p>
+
+<label for="p">Password</label>
+<input id="p" name="password" type="password" autocomplete="current-password" required>
+
 <div id="e" role="alert" aria-live="polite"></div>
 <button class="go" type="submit">Sign in</button>
+
+<a href="#" id="more" class="more">Use another company or user</a>
+
+<div id="extra" class="extra hide">
+  <label for="c">Company Name</label><input id="c" name="company" autocomplete="organization" autocapitalize="none" spellcheck="false">
+  <label for="u">User Name</label><input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false">
+</div>
+
 <div class="tag">Professional Manufacturer of Smart Meters.<br>Energy, Gas, Water, PAYG Solar Meter<br>Smart Prepayment and AMI System Solution Provider</div>
 </form></section>
 <script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
 <script>
 if (STS.hasToken()) location.replace("topup.html");
+
+const DEFAULT_COMPANY = "yomin";
+const DEFAULT_USER = "admin61";
+const REMEMBER = "sts_id";
+const form = document.getElementById("f");
 const err = document.getElementById("e");
+const password = document.getElementById("p");
+const company = document.getElementById("c");
+const user = document.getElementById("u");
+const extra = document.getElementById("extra");
+const more = document.getElementById("more");
+const hint = document.getElementById("hint");
+
+// Remember the last company and user so the daily job is just the password.
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(REMEMBER) || "{}"); } catch (e) { saved = {}; }
+company.value = saved.company || DEFAULT_COMPANY;
+user.value = saved.username || DEFAULT_USER;
+if (saved.company && saved.username) hint.textContent = "Signed in as " + saved.username + " - " + saved.company;
+
+more.addEventListener("click", event => {
+  event.preventDefault();
+  extra.classList.toggle("hide");
+  if (!extra.classList.contains("hide")) company.focus();
+});
+
 err.textContent = sessionStorage.getItem("sts_msg") || "";
 sessionStorage.removeItem("sts_msg");
-const fields = ["c", "u", "p"].map(id => document.getElementById(id));
 
-document.getElementById("f").onsubmit = async event => {
+form.onsubmit = async event => {
   event.preventDefault();
-  const [c, u, p] = fields;
-  const button = event.target.querySelector("button");
+  const button = form.querySelector("button");
   err.textContent = "";
-  fields.forEach(input => input.classList.remove("bad"));
-  if (!c.value.trim() || !u.value.trim() || !p.value) {
-    err.textContent = "Enter company name, user name and password.";
-    fields.forEach(input => { if (!input.value.trim()) input.classList.add("bad"); });
+  password.classList.remove("bad");
+
+  if (!password.value) {
+    password.classList.add("bad");
+    err.textContent = "Enter your password.";
     return;
   }
+  if (!company.value.trim() || !user.value.trim()) {
+    extra.classList.remove("hide");
+    err.textContent = "Enter the company name and user name.";
+    return;
+  }
+
   button.disabled = true;
   button.textContent = "Signing in…";
-  const message = await STS.login(c.value.trim(), u.value.trim(), p.value);
+  const message = await STS.login(company.value.trim(), user.value.trim(), password.value);
+
   if (message) {
     err.textContent = message;
     button.disabled = false;
     button.textContent = "Sign in";
+    extra.classList.remove("hide");          // let them fix the company or user
     return;
   }
+
+  try { localStorage.setItem(REMEMBER, JSON.stringify({ company: company.value.trim(), username: user.value.trim() })); } catch (e) { /* ignore */ }
   location.href = "topup.html";
 };
 
-fields[0].focus();
+password.focus();
 </script>
 </body></html>

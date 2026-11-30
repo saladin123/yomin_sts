@@ -60,10 +60,9 @@ fs.writeFileSync(path.join(OUT, 'START-HERE.txt'), [
   'YOMIN STS - offline demo',
   '',
   '1. Open index.html in Chrome, Edge or Firefox (double-click is fine).',
-  '2. Sign in with:',
-  '      Company name: yomin',
-  '      User name:    admin61',
-  '      Password:     admin',
+  '2. Sign in with the password:  admin',
+  '   (company yomin and user admin61 are already filled in; the link under the',
+  '    password field lets you change them)',
   '3. Nothing is sent over the internet. Everything you add is stored in this',
   '   browser only, on this computer.',
   '',
@@ -75,3 +74,4 @@ fs.writeFileSync(path.join(OUT, 'START-HERE.txt'), [
 
 console.log(`Offline build written to ${OUT}`);
 console.log(`${pages.length} pages, ${fs.readdirSync(path.join(OUT, 'assets')).length} assets`);
+
