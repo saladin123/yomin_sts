@@ -24,6 +24,7 @@ const { LIBS, LIMITS, isLibName, validRows, parseAmount, isRequestId, clampInt, 
 const SESSION_MS = 12 * 3600 * 1000; // 12 hours
 const LOGIN_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const LOGIN_MAX = 10; // failed logins per IP per window
+const SIGNUP_MAX = 20; // accounts created per IP per hour
 const TX_PAGE_MAX = 500;
 
 const SEED = {
@@ -116,6 +117,7 @@ async function init() {
   await sql`CREATE TABLE IF NOT EXISTS libs(name TEXT PRIMARY KEY, rows TEXT NOT NULL)`;
   await sql`CREATE TABLE IF NOT EXISTS tx(id BIGSERIAL PRIMARY KEY, time TEXT, usr TEXT, data TEXT)`;
   await sql`CREATE TABLE IF NOT EXISTS attempts(ip TEXT, ts BIGINT)`;
+  await sql`CREATE TABLE IF NOT EXISTS signups(ip TEXT, ts BIGINT)`;
 
   // Additive migrations - safe to run on every cold start.
   await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS ver INTEGER NOT NULL DEFAULT 0`;
@@ -125,29 +127,53 @@ async function init() {
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS tx_req_uidx ON tx(req)`;
   await sql`CREATE INDEX IF NOT EXISTS attempts_ip_ts_idx ON attempts(ip, ts)`;
 
+  // Each account keeps its own libraries and sales under its company name.
+  await sql`ALTER TABLE libs ADD COLUMN IF NOT EXISTS company TEXT NOT NULL DEFAULT 'yomin'`;
+  await sql`ALTER TABLE tx ADD COLUMN IF NOT EXISTS company TEXT NOT NULL DEFAULT 'yomin'`;
+  await sql`ALTER TABLE libs DROP CONSTRAINT IF EXISTS libs_pkey`;
+  await sql`CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT)`;
+
   // The first account is created from ADMIN_COMPANY / ADMIN_USER / ADMIN_PASSWORD.
   // Adding a new pair later creates an additional account and leaves existing ones alone.
   const adminCompany = text(process.env.ADMIN_COMPANY || 'yomin').toLowerCase();
   const adminUser = text(process.env.ADMIN_USER || 'admin61').toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD;
 
+  // Data written before accounts were separated carries the placeholder company.
+  // Move it to the admin company once, guarded so a real 'yomin' tenant is never stolen.
+  const claimed = await sql`INSERT INTO meta(key, value) VALUES('tenant_v2', ${new Date().toISOString()})
+                            ON CONFLICT (key) DO NOTHING RETURNING key`;
+  if (claimed.length && adminCompany !== 'yomin') {
+    await sql`UPDATE libs SET company = ${adminCompany} WHERE company = 'yomin'`;
+    await sql`UPDATE tx SET company = ${adminCompany} WHERE company = 'yomin'`;
+  }
+
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS libs_company_name_uidx ON libs(company, name)`;
+  await sql`CREATE INDEX IF NOT EXISTS tx_company_idx ON tx(company, id)`;
+
   const existing = await sql`SELECT 1 AS x FROM users WHERE company = ${adminCompany} AND username = ${adminUser}`;
   if (!existing.length) {
     if (!adminPassword) throw new Error('Set ADMIN_PASSWORD in the environment variables before first use.');
     await setUser(adminCompany, adminUser, adminPassword);
   }
+  await seedLibs(adminCompany);
+}
+
+/** Gives a company its starting libraries. Safe to call more than once. */
+async function seedLibs(company) {
   for (const name of LIBS) {
-    await sql`INSERT INTO libs(name, rows) VALUES(${name}, ${JSON.stringify(SEED[name])}) ON CONFLICT (name) DO NOTHING`;
+    await sql`INSERT INTO libs(company, name, rows) VALUES(${company}, ${name}, ${JSON.stringify(SEED[name])})
+              ON CONFLICT (company, name) DO NOTHING`;
   }
 }
 
-async function getLib(name) {
-  const rows = await sql`SELECT rows FROM libs WHERE name = ${name}`;
+async function getLib(company, name) {
+  const rows = await sql`SELECT rows FROM libs WHERE company = ${company} AND name = ${name}`;
   return rows.length ? JSON.parse(rows[0].rows) : [];
 }
 
-async function txList(limit, offset) {
-  const rows = await sql`SELECT data FROM tx ORDER BY id DESC LIMIT ${limit} OFFSET ${offset}`;
+async function txList(company, limit, offset) {
+  const rows = await sql`SELECT data FROM tx WHERE company = ${company} ORDER BY id DESC LIMIT ${limit} OFFSET ${offset}`;
   return rows.map(row => {
     try {
       return JSON.parse(row.data);
@@ -157,8 +183,8 @@ async function txList(limit, offset) {
   }).filter(Boolean);
 }
 
-async function readAllLibs() {
-  const rows = await sql`SELECT name, rows, ver FROM libs`;
+async function readAllLibs(company) {
+  const rows = await sql`SELECT name, rows, ver FROM libs WHERE company = ${company}`;
   const libs = {};
   const vers = {};
   for (const name of LIBS) {
@@ -267,6 +293,40 @@ module.exports = async (req, res) => {
       return send(res, 200, { token: makeToken(user.username, user.company, user.ver), user: user.username, company: user.company });
     }
 
+    /* ---- register: creates an account with its own empty libraries ---- */
+    if (path === '/api/register') {
+      if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' });
+
+      const ip = clientIp(req);
+      const since = Date.now() - 3600 * 1000;
+      const recent = await sql`SELECT COUNT(*) AS n FROM signups WHERE ip = ${ip} AND ts > ${since}`;
+      if (Number(recent[0].n) >= SIGNUP_MAX) return send(res, 429, { error: 'Too many accounts created from this connection. Try again later.' });
+
+      const body = getBody(req);
+      const company = text(body.company).toLowerCase();
+      const username = text(body.username).toLowerCase();
+      const password = String(body.password ?? '');
+
+      if (!/^[a-z0-9][a-z0-9 ._-]{1,39}$/.test(company)) {
+        return send(res, 400, { error: 'Company name: 2-40 characters, letters, digits, space, dot, dash or underscore.' });
+      }
+      if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)) {
+        return send(res, 400, { error: 'User name: 3-30 characters, letters, digits, dot, dash or underscore.' });
+      }
+      if (password.length < 6) return send(res, 400, { error: 'Use a password of at least 6 characters.' });
+      if (password.length > 100) return send(res, 400, { error: 'That password is too long.' });
+
+      const found = await sql`SELECT 1 AS x FROM users WHERE company = ${company} AND username = ${username}`;
+      if (found.length) return send(res, 409, { error: 'That company and user already exist. Sign in instead.' });
+
+      await sql`INSERT INTO signups(ip, ts) VALUES(${ip}, ${Date.now()})`;
+      await sql`DELETE FROM signups WHERE ts < ${Date.now() - 7 * 24 * 3600 * 1000}`;
+      await setUser(company, username, password);
+      await seedLibs(company);
+
+      return send(res, 201, { token: makeToken(username, company, 0), user: username, company });
+    }
+
     /* ---- everything below needs a valid session ---- */
     const me = await authenticate(req);
     if (!me) return send(res, 401, { error: 'Session expired. Sign in again.' });
@@ -274,7 +334,7 @@ module.exports = async (req, res) => {
     if (path === '/api/me' && req.method === 'GET') return send(res, 200, { user: me.u, company: me.c });
 
     if (path === '/api/data' && req.method === 'GET') {
-      const { libs, vers } = await readAllLibs();
+      const { libs, vers } = await readAllLibs(me.c);
       const engine = describeEngine();
       return send(res, 200, {
         libs,
@@ -282,7 +342,7 @@ module.exports = async (req, res) => {
         user: me.u,
         company: me.c,
         demo: engine.demo,
-        tx: await txList(TX_PAGE_MAX, 0),
+        tx: await txList(me.c, TX_PAGE_MAX, 0),
       });
     }
 
@@ -290,7 +350,7 @@ module.exports = async (req, res) => {
       const url = new URL(req.url, 'http://localhost');
       const limit = clampInt(url.searchParams.get('limit'), 100, 1, TX_PAGE_MAX);
       const offset = clampInt(url.searchParams.get('offset'), 0, 0, 1e6);
-      return send(res, 200, await txList(limit, offset));
+      return send(res, 200, await txList(me.c, limit, offset));
     }
 
     // The library name travels in the body (?name= also accepted) because nested
@@ -314,10 +374,10 @@ module.exports = async (req, res) => {
       if (Number.isFinite(expected)) {
         const updated = await sql`
           UPDATE libs SET rows = ${payload}, ver = ver + 1, updated_at = ${now}
-          WHERE name = ${name} AND ver = ${expected}
+          WHERE company = ${me.c} AND name = ${name} AND ver = ${expected}
           RETURNING ver`;
         if (!updated.length) {
-          const current = await sql`SELECT rows, ver FROM libs WHERE name = ${name}`;
+          const current = await sql`SELECT rows, ver FROM libs WHERE company = ${me.c} AND name = ${name}`;
           return send(res, 409, {
             error: 'This library was changed in another session. Reload the page and try again.',
             ver: current.length ? Number(current[0].ver) : null,
@@ -328,7 +388,7 @@ module.exports = async (req, res) => {
       }
       const updated = await sql`
         UPDATE libs SET rows = ${payload}, ver = ver + 1, updated_at = ${now}
-        WHERE name = ${name} RETURNING ver`;
+        WHERE company = ${me.c} AND name = ${name} RETURNING ver`;
       return send(res, 200, { ok: true, ver: updated.length ? Number(updated[0].ver) : null });
     }
 
@@ -354,13 +414,13 @@ module.exports = async (req, res) => {
         }
       }
 
-      const accounts = await getLib('Account Library');
+      const accounts = await getLib(me.c, 'Account Library');
       const account = accounts.find(row => row[0] === accountId);
       if (!account) return send(res, 404, { error: 'Account not found.' });
 
-      const customers = await getLib('Customer Library');
+      const customers = await getLib(me.c, 'Customer Library');
       const customer = customers.find(row => row[0] === account[1]) || [];
-      const { rate, vatPct, currency } = priceFor(await getLib('Price Library'), account[3]);
+      const { rate, vatPct, currency } = priceFor(await getLib(me.c, 'Price Library'), account[3]);
       const money = quote(mode, quantity, rate, vatPct);
       if (!(money.amount > 0) || money.amount > LIMITS.amount) return send(res, 400, { error: `Amount must be between ${LIMITS.amountMin} and ${LIMITS.amount}.` });
 
@@ -382,12 +442,12 @@ module.exports = async (req, res) => {
       };
 
       if (requestId) {
-        await sql`INSERT INTO tx(time, usr, data, req) VALUES(${time}, ${me.u}, ${JSON.stringify(record)}, ${requestId})
+        await sql`INSERT INTO tx(company, time, usr, data, req) VALUES(${me.c}, ${time}, ${me.u}, ${JSON.stringify(record)}, ${requestId})
                   ON CONFLICT (req) DO NOTHING`;
-        const stored = await sql`SELECT data FROM tx WHERE req = ${requestId} LIMIT 1`;
+        const stored = await sql`SELECT data FROM tx WHERE company = ${me.c} AND req = ${requestId} LIMIT 1`;
         if (stored.length) return send(res, 200, { ...receiptOf(JSON.parse(stored[0].data)), replay: true });
       }
-      await sql`INSERT INTO tx(time, usr, data, req) VALUES(${time}, ${me.u}, ${JSON.stringify(record)}, ${requestId})`;
+      await sql`INSERT INTO tx(company, time, usr, data, req) VALUES(${me.c}, ${time}, ${me.u}, ${JSON.stringify(record)}, ${requestId})`;
       return send(res, 200, receiptOf(record));
     }
 

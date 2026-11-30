@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Create account - Yomin STS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#13579f"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="logo-icon.png">
+<link rel="stylesheet" href="assets/style.css"></head>
+<body>
+<section id="login"><form id="f" novalidate>
+<img class="lg" src="logo.png" alt="Yomin"><h1>Create account</h1>
+<p class="login-hint">Your own copy of the system. Only you can see its data.</p>
+
+<label for="c">Company Name</label>
+<input id="c" name="company" autocomplete="organization" autocapitalize="none" spellcheck="false" placeholder="e.g. YOMIN-ELECTRIC2">
+
+<label for="u">User Name</label>
+<input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. Admin317">
+
+<label for="p">Password</label>
+<input id="p" name="password" type="password" autocomplete="new-password" placeholder="6 characters or more">
+
+<label for="p2">Repeat Password</label>
+<input id="p2" type="password" autocomplete="new-password">
+
+<div id="e" role="alert" aria-live="polite"></div>
+<button class="go" type="submit">Create account and sign in</button>
+
+<a href="index.html" class="more">I already have an account</a>
+
+<div class="tag">Company name and user name are what you will type at the login screen next time.<br>Keep them short and easy to remember.</div>
+</form></section>
+<script src="assets/config.js"></script>
+<script src="assets/offline-api.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const form = document.getElementById("f");
+const err = document.getElementById("e");
+const company = document.getElementById("c");
+const user = document.getElementById("u");
+const password = document.getElementById("p");
+const repeat = document.getElementById("p2");
+
+form.onsubmit = async event => {
+  event.preventDefault();
+  const button = form.querySelector("button");
+  [company, user, password, repeat].forEach(input => input.classList.remove("bad"));
+  err.textContent = "";
+
+  if (!company.value.trim()) { company.classList.add("bad"); err.textContent = "Enter a company name."; return; }
+  if (!user.value.trim()) { user.classList.add("bad"); err.textContent = "Enter a user name."; return; }
+  if (password.value.length < 6) { password.classList.add("bad"); err.textContent = "Use a password of at least 6 characters."; return; }
+  if (password.value !== repeat.value) { repeat.classList.add("bad"); err.textContent = "The two passwords do not match."; return; }
+
+  button.disabled = true;
+  button.textContent = "Creating…";
+  const message = await STS.register(company.value.trim(), user.value.trim(), password.value);
+
+  if (message) {
+    err.textContent = message;
+    button.disabled = false;
+    button.textContent = "Create account and sign in";
+    return;
+  }
+
+  try {
+    localStorage.setItem("sts_id", JSON.stringify({ company: company.value.trim(), username: user.value.trim() }));
+  } catch (e) { /* ignore */ }
+  location.href = "topup.html";
+};
+
+company.focus();
+</script>
+</body></html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>regtest</title></head>
+<body><div id="app"></div>
+<script src="assets/offline-api.js"></script>
+<script>
+const checks = [];
+const check = (name, ok, detail) => checks.push({ name, ok: !!ok, detail: String(detail === undefined ? '' : detail).slice(0, 70) });
+const post = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json().then(data => ({ status: r.status, data })));
+const get = path => fetch(path).then(r => r.json().then(data => ({ status: r.status, data })));
+
+(async () => {
+  try {
+    const reg = await post('/api/register', { company: 'TEST-CO', username: 'owner1', password: 'secret1' });
+    check('register returns 201', reg.status === 201, reg.status);
+    check('register signs in', reg.data.company === 'test-co' && reg.data.user === 'owner1', reg.data.company + '/' + reg.data.user);
+
+    let data = await get('/api/data');
+    check('new account has its own libraries', data.data.libs['Meter Library'].length === 2, data.data.libs['Meter Library'].length);
+
+    const rows = [...data.data.libs['Meter Library'], ['999111', '999111', 'Gas Meter']];
+    const save = await fetch('/api/lib', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Meter Library', rows, ver: data.data.vers['Meter Library'] }) }).then(r => r.json());
+    check('new account can save', save.ok === true, JSON.stringify(save).slice(0, 40));
+
+    data = await get('/api/data');
+    check('new account sees its saved meter', data.data.libs['Meter Library'].some(r => r[0] === '999111'), data.data.libs['Meter Library'].length);
+
+    const dupe = await post('/api/register', { company: 'TEST-CO', username: 'owner1', password: 'another1' });
+    check('duplicate account rejected', dupe.status === 409, dupe.status);
+
+    const weak = await post('/api/register', { company: 'OTHER', username: 'someone', password: '123' });
+    check('short password rejected', weak.status === 400, weak.status);
+
+    const login = await post('/api/login', { company: 'YOMIN-ELECTRIC2', username: 'Admin317', password: '123456' });
+    check('owner login still works', login.status === 200, login.status);
+
+    data = await get('/api/data');
+    check('owner does not see the new account data', !data.data.libs['Meter Library'].some(r => r[0] === '999111'), data.data.libs['Meter Library'].length);
+
+    const wrong = await post('/api/login', { company: 'TEST-CO', username: 'owner1', password: 'nope' });
+    check('wrong password rejected', wrong.status === 401, wrong.status);
+
+    const back = await post('/api/login', { company: 'test-co', username: 'OWNER1', password: 'secret1' });
+    check('registered account signs in later', back.status === 200, back.status);
+    data = await get('/api/data');
+    check('its data is still there', data.data.libs['Meter Library'].some(r => r[0] === '999111'), data.data.libs['Meter Library'].length);
+  } catch (error) {
+    check('no throw', false, error.message);
+  }
+  const failed = checks.filter(item => !item.ok);
+  document.title = failed.length ? 'FAIL ' + failed.length + '/' + checks.length : 'PASS ' + checks.length;
+  const meta = document.createElement('meta');
+  meta.name = 'regtest';
+  meta.content = JSON.stringify(checks);
+  document.head.append(meta);
+})();
+</script></body></html>

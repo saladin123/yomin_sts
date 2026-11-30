@@ -126,6 +126,15 @@ async function login(company, username, password) {
   return '';
 }
 
+/** Creates an account and signs it in. Returns '' on success, or an error message. */
+async function register(company, username, password) {
+  const data = await request('POST', '/api/register', { company, username, password }, { quiet: true });
+  if (!data || data.error) return (data && data.error) || 'Registration failed.';
+  TOKEN = data.token;
+  sessionStorage.setItem(TOKEN_KEY, TOKEN);
+  return '';
+}
+
 /* ---------------------------------------------------------------------- CSV */
 
 const csvCell = value => {
@@ -1342,5 +1351,6 @@ function managementPage(route) {
 }
 
 
-window.STS = { start, login, hasToken: () => !!TOKEN };
+window.STS = { start, login, register, hasToken: () => !!TOKEN };
 })();
+
