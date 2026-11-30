@@ -287,12 +287,15 @@ module.exports = async (req, res) => {
       return send(res, 200, await txList(limit, offset));
     }
 
-    const libMatch = path.match(/^\/api\/lib\/(.+)$/);
+    // The library name travels in the body (?name= also accepted) because nested
+    // /api/... paths are not routed to this function on Vercel.
+    const libMatch = path.match(/^\/api\/lib(?:\/(.*))?$/);
     if (libMatch && req.method === 'PUT') {
-      const name = decodeURIComponent(libMatch[1]);
+      const body = getBody(req);
+      const query = new URL(req.url, 'http://localhost').searchParams.get('name') || '';
+      const name = decodeURIComponent(libMatch[1] || query || text(body.name));
       if (!isLibName(name)) return send(res, 400, { error: 'Unknown library.' });
 
-      const body = getBody(req);
       const rows = Array.isArray(body) ? body : body && body.rows;
       const expected = Array.isArray(body) ? null : Number(body && body.ver);
       if (JSON.stringify(rows ?? null).length > LIMITS.bodyBytes) return send(res, 413, { error: 'Payload too large.' });

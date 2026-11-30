@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node scripts/dev.js",
     "test": "node --test",
+    "smoke": "node scripts/smoke.js",
     "check": "node --check api/[...path].js && node --check lib/sts.js && node --check lib/validate.js && node --check public/assets/app.js",
     "android:add": "npx cap add android",
     "android:sync": "npx cap sync android",
@@ -23,3 +24,4 @@
     "@capacitor/core": "^6.1.0"
   }
 }
+

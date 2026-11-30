@@ -366,7 +366,7 @@ function openDialog(title, body, footer, wide) {
 /* ------------------------------------------------------------ library pages */
 
 async function persist(name, rows) {
-  const data = await request('PUT', '/api/lib/' + encodeURIComponent(name), { rows, ver: state.vers[name] });
+  const data = await request('PUT', '/api/lib', { name, rows, ver: state.vers[name] });
   if (!data || data.error) {
     toast((data && data.error) || 'Could not save.', 'bad');
     if (data && data.rows && data.ver != null) {

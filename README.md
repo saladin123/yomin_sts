@@ -103,7 +103,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 | `GET` | `/api/me` | Current session identity |
 | `GET` | `/api/data` | All libraries, their versions, and the latest 500 sales |
 | `GET` | `/api/tx?limit=&offset=` | Sales history, max 500 per page |
-| `PUT` | `/api/lib/:name` | `{ rows, ver }` replaces one library |
+| `PUT` | `/api/lib` | `{ name, rows, ver }` replaces one library |
 | `POST` | `/api/vend` | `{ accountId, mode, value, requestId }` → token and receipt |
 | `POST` | `/api/password` | `{ oldPassword, newPassword }` → `{ ok, token }` |
 
@@ -116,7 +116,7 @@ Everything except `/api/health` and `/api/login` needs `Authorization: Bearer <t
 - **Login throttling**: 10 failed attempts per IP per 10 minutes, cleared on a successful login.
 - **Idempotent vending**: the browser sends a `requestId` per sale. Repeating the same request returns
   the original token instead of charging twice, so a retry after a timeout is safe.
-- **Conflict-safe libraries**: `PUT /api/lib/:name` sends the version the page loaded. A mismatch
+- **Conflict-safe libraries**: `PUT /api/lib` sends the library name and the version the page loaded. A mismatch
   returns `409` with the current rows instead of silently overwriting another user's changes.
 - **VAT**: prices are VAT inclusive. The customer pays `amount`; `vat` is the portion included in it
   and `net` is the amount before VAT (`net + vat = amount`).
@@ -159,3 +159,5 @@ npm test
 
 Covers input validation, pricing/VAT maths and token formatting. The suite uses the built-in
 `node:test` runner, so it needs no dependencies and no database.
+
+
