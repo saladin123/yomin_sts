@@ -57,6 +57,8 @@ const ICONS = {
   menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
   print: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="5" rx="1" fill="currentColor" opacity=".85"/><rect x="3" y="8" width="18" height="8" rx="1.4" fill="currentColor"/><rect x="6.5" y="14" width="11" height="7" rx="1" fill="#fff" stroke="currentColor" stroke-width="1.4"/></svg>',
   guide: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.6h6.4c.9 0 1.6.7 1.6 1.6v13.4c0-.9-.7-1.6-1.6-1.6H4z" fill="currentColor"/><path d="M20 4.6h-6.4c-.9 0-1.6.7-1.6 1.6v13.4c0-.9.7-1.6 1.6-1.6H20z" fill="currentColor" opacity=".72"/></svg>',
+  remote: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="17.4" r="2.6" fill="currentColor"/><path d="M12 14.8V5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7.6 8.4a6.4 6.4 0 018.8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4.6 5.4a10.6 10.6 0 0114.8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  management: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2 1.2 2.3-.4 1 2.1 2 1.2-.7 2.2.7 2.2-2 1.2-1 2.1-2.3-.4-2 1.2-2-1.2-2.3.4-1-2.1-2-1.2.7-2.2-.7-2.2 2-1.2 1-2.1 2.3.4z" fill="currentColor"/><circle cx="12" cy="10.2" r="2.6" fill="#fff" opacity=".9"/></svg>',
 };
 
 const icon = (name, cls) => `<i class="ic${cls ? ' ' + cls : ''}">${ICONS[name] || ''}</i>`;
@@ -248,21 +250,58 @@ const LIBS = {
 };
 
 const NAV = [
-  { key: 'vending', label: 'Top-up Center', icon: 'topup', href: 'topup.html' },
+  { key: 'topup', label: 'Top-up Center', icon: 'topup', href: 'topup.html' },
   { key: 'library', label: 'Library Center', icon: 'library', href: 'meters.html' },
   { key: 'advanced', label: 'Advanced Center', icon: 'advanced', href: 'advanced.html' },
-  { key: 'report', label: 'Reports Center', icon: 'report', href: 'reports.html' },
-  { key: 'guide', label: 'User Guide', icon: 'guide', href: 'guide.html' },
-  { key: 'password', label: 'Password Center', icon: 'password', href: 'password.html' },
+  { key: 'remote', label: 'Remote Center', icon: 'remote', href: 'remote.html' },
+  { key: 'report', label: 'Report Center', icon: 'report', href: 'reports.html' },
+  { key: 'management', label: 'Management Center', icon: 'management', href: 'management.html' },
 ];
 
 const SECTION_TITLE = {
-  vending: 'Top-up Center',
+  topup: 'Top-up Center',
   library: 'Library Center',
-  report: 'Reports Center',
-  guide: 'User Guide',
   advanced: 'Advanced Center',
-  password: 'Password Center',
+  remote: 'Remote Center',
+  report: 'Report Center',
+  management: 'Management Center',
+};
+
+/* Left rail contents, one list per centre - same items and order as the reference. */
+const RAILS = {
+  topup: [
+    { view: 'money', label: 'Money', icon: 'money' },
+    { view: 'unit', label: 'Unit', icon: 'unit' },
+    { view: 'refresh', label: 'Refresh', icon: 'refresh' },
+  ],
+  advanced: [
+    { view: 'clear-credit', label: 'Clear Credit', icon: 'clear' },
+    { view: 'clear-tamper', label: 'Clear Tamper', icon: 'remove' },
+    { view: 'credit-record', label: 'Clear Credit Record', icon: 'report' },
+    { view: 'tamper-record', label: 'Clear Tamper Record', icon: 'report' },
+    { view: 'login-history', label: 'Login History', icon: 'advanced' },
+  ],
+  remote: [
+    { view: 'reading', label: 'Remote Reading', icon: 'meter' },
+    { view: 'concentrator', label: 'Remote Concentrator', icon: 'station' },
+    { view: 'meter', label: 'Remote Meter', icon: 'meter' },
+    { view: 'organization', label: 'Remote Organization', icon: 'district' },
+    { view: 'control', label: 'Remote Control', icon: 'refresh' },
+  ],
+  report: [
+    { view: 'receipt', label: 'Receipt Report', icon: 'report' },
+    { view: 'monthly', label: 'Monthly Summery Report', icon: 'report' },
+    { view: 'payment', label: 'Customers Payment Report', icon: 'money' },
+    { view: 'transaction', label: 'Transaction Number Report', icon: 'report' },
+    { view: 'district', label: 'District Sales Report', icon: 'district' },
+    { view: 'nonvending', label: 'Non VendingMeter Report', icon: 'meter' },
+  ],
+  management: [
+    { view: 'password', label: 'Login Password Change', icon: 'password' },
+    { view: 'role', label: 'Role Management', icon: 'customer' },
+    { view: 'user', label: 'User Management', icon: 'customer' },
+    { view: 'version', label: 'Software Verion', icon: 'advanced' },
+  ],
 };
 
 /** Next free "<prefix>00007" style id, based on the highest number already used. */
@@ -289,7 +328,7 @@ function shell(route) {
 <header>
   <button class="burger" type="button" data-drawer aria-label="Menu">${icon('menu')}</button>
   <div class="logo"><img src="logo-icon.png" alt="Yomin"><b>YOMIN</b></div>
-  <nav id="tops">${NAV.map(navLink).join('')}<a href="#" class="quit" data-quit>${icon('quit')}<span>Quit Center</span></a></nav>
+  <nav id="tops">${NAV.map(navLink).join('')}<a href="#" class="quit" data-quit>${icon('quit')}<span>Quit</span></a></nav>
   <div id="who"><span class="who-name">Welcome, ${esc(state.user)}${state.company ? ` (${esc(state.company)})` : ''}</span><a href="#" class="logout" data-quit>Logout</a></div>
 </header>
 <div class="body">
@@ -322,14 +361,17 @@ function railFor(route) {
   }).join('');
 
   let items = '';
-  if (route.page === 'library') items = libs;
-  else if (route.page === 'vending') {
-    items = `<button type="button" data-v="Money">${icon('money')}<span>Sell by Amount</span></button>
-<button type="button" data-v="Unit">${icon('unit')}<span>Sell by Units</span></button>
+  if (route.page === 'library') {
+    items = libs;
+  } else if (route.page === 'topup') {
+    items = `<button type="button" data-v="Money">${icon('money')}<span>Money</span></button>
+<button type="button" data-v="Unit">${icon('unit')}<span>Unit</span></button>
 <button type="button" data-v="Refresh">${icon('refresh')}<span>Refresh</span></button>`;
   } else {
-    const item = NAV.find(entry => entry.key === route.page);
-    if (item) items = `<a href="${item.href}" class="on">${icon(item.icon)}<span>${item.label}</span></a>`;
+    const centre = NAV.find(entry => entry.key === route.page);
+    const rail = RAILS[route.page] || [];
+    const active = route.view || (rail[0] && rail[0].view);
+    items = rail.map(item => `<a href="${centre ? centre.href : '#'}?view=${encodeURIComponent(item.view)}" class="${active === item.view ? 'on' : ''}">${icon(item.icon)}<span>${item.label}</span></a>`).join('');
   }
 
   return `<h4>MAIN NAVIGATION</h4><div class="grp">${esc(SECTION_TITLE[route.page] || route.title || '')}</div>${items}`;
@@ -682,7 +724,7 @@ function vendPage() {
   </table>
 </div>
 <div class="cards" id="cards"></div>
-${footMarkup('Search customer, meter or station', false)}
+${footMarkup('Search customer, meter or station', true)}
 <div class="actionbar">
   <button type="button" class="primary" data-v="Money">${icon('money', 'sm')} Sell Amount</button>
   <button type="button" data-v="Unit">${icon('unit', 'sm')} Sell Units</button>
@@ -864,7 +906,7 @@ function receiptDialog(result, customer, account, repaint) {
 
 /* ------------------------------------------------------------------- report */
 
-function reportPage() {
+function salesReportPage() {
   const all = () => state.tx || [];
   ui.report = { page: 1, ps: ui.report.ps || 50, q: '' };
 
@@ -976,7 +1018,7 @@ function passwordPage() {
 
 /* ----------------------------------------------------------------- advanced */
 
-async function advancedPage() {
+async function systemPage() {
   const counts = Object.keys(LIBS).map(name => `<div class="stat"><span>${esc(name.replace(' Library', ''))}</span><b>${(state.libs[name] || []).length}</b></div>`).join('');
 
   $('#view').innerHTML = `<div class="pane">
@@ -1065,16 +1107,20 @@ function render() {
   const route = state.route;
   shell(route);
   if (route.page === 'library') libPage(route);
-  else if (route.page === 'vending') vendPage();
-  else if (route.page === 'report') reportPage();
-  else if (route.page === 'password') passwordPage();
+  else if (route.page === 'topup') vendPage();
+  else if (route.page === 'report') reportPage(route);
+  else if (route.page === 'advanced') advancedPage(route);
+  else if (route.page === 'remote') remotePage(route);
+  else if (route.page === 'management') managementPage(route);
   else if (route.page === 'guide') guidePage();
-  else advancedPage();
+  else systemPage();
 }
 
 async function start(route) {
   if (!TOKEN) { location.replace('index.html'); return; }
-  state.route = route && route.page ? route : { page: 'vending', title: 'Top-up Center' };
+  const requested = route && route.page ? route : { page: 'topup', title: 'Top-up Center' };
+  const view = new URLSearchParams(location.search).get('view');
+  state.route = { ...requested, view: view || requested.view };
 
   splash('Loading…');
   const data = await request('GET', '/api/data', undefined, { quiet: true });
@@ -1096,10 +1142,205 @@ async function start(route) {
   render();
 }
 
+
+/* ------------------------------------------------------- shared page pieces */
+
+const APP_VERSION = '2.1.0';
+const NO_LINK = 'No concentrator or meter link is configured for this deployment, so nothing was sent. Connect a gateway first.';
+
+function gridTable(cols, rows, emptyText) {
+  return `<div class="gridw"><table>
+    <thead><tr>${cols.map(col => `<th>${esc(col)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.length
+      ? rows.map(cells => `<tr>${cells.map(cell => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')
+      : `<tr class="empty"><td colspan="${cols.length}">${esc(emptyText)}</td></tr>`}</tbody>
+  </table></div>`;
+}
+
+function pageShell(title, subtitle, toolbar, body, foot) {
+  $('#view').innerHTML = `<div class="tool">${toolbar}<span class="sep"></span></div>${body}${foot || ''}`;
+  const meta = $('#tabMeta');
+  if (meta) meta.textContent = subtitle || '';
+}
+
+/* ------------------------------------------------------------- report centre */
+
+function reportPage(route) {
+  const view = route.view || 'receipt';
+  if (view === 'receipt') return salesReportPage();
+
+  const sales = (state.tx || []).slice();
+  const nameOf = id => ((state.libs['Customer Library'] || []).find(row => row[0] === id) || [])[1] || id;
+
+  const group = (keyFn, labelFn) => {
+    const map = new Map();
+    for (const sale of sales) {
+      const key = keyFn(sale);
+      if (!map.has(key)) map.set(key, { label: labelFn(key), sales: 0, kwh: 0, amount: 0, last: sale.time });
+      const entry = map.get(key);
+      entry.sales += 1;
+      entry.kwh += num(sale.kwh);
+      entry.amount += num(sale.amount);
+      if (new Date(sale.time) > new Date(entry.last)) entry.last = sale.time;
+    }
+    return [...map.values()];
+  };
+
+  const exportRows = (cols, rows) => downloadCsv(`${view}-${fileStamp()}.csv`, [cols, ...rows]);
+
+  if (view === 'monthly') {
+    const rows = group(sale => String(sale.time).slice(0, 7), key => key)
+      .map(entry => [entry.label, entry.sales, entry.kwh.toFixed(2), entry.amount.toFixed(2)]);
+    pageShell('Monthly Summery Report', `${rows.length} months`,
+      `<button type="button" data-export>${icon('export', 'sm')} Export to Excel</button>`,
+      gridTable(['Month', 'Sales', 'Units (kWh)', 'Amount'], rows, 'No sales yet.'),
+      `<div class="foot"><span class="count r">Displaying ${rows.length ? 1 : 0} to ${rows.length} of ${rows.length} items</span></div>`);
+    $('[data-export]').onclick = () => exportRows(['Month', 'Sales', 'Units', 'Amount'], rows);
+    return;
+  }
+
+  if (view === 'payment') {
+    const rows = group(sale => sale.cust, nameOf)
+      .map(entry => [entry.label, entry.sales, entry.amount.toFixed(2), stamp(entry.last)]);
+    pageShell('Customers Payment Report', `${rows.length} customers`,
+      `<button type="button" data-export>${icon('export', 'sm')} Export to Excel</button>`,
+      gridTable(['Customer', 'Payments', 'Amount', 'Last Payment'], rows, 'No payments yet.'),
+      `<div class="foot"><span class="count r">Displaying ${rows.length ? 1 : 0} to ${rows.length} of ${rows.length} items</span></div>`);
+    $('[data-export]').onclick = () => exportRows(['Customer', 'Payments', 'Amount', 'Last Payment'], rows);
+    return;
+  }
+
+  if (view === 'transaction') {
+    const rows = sales.map(sale => [sale.token, stamp(sale.time), sale.meter, num(sale.amount).toFixed(2), sale.cur || '']);
+    pageShell('Transaction Number Report', `${rows.length} tokens`,
+      `<button type="button" data-export>${icon('export', 'sm')} Export to Excel</button>`,
+      gridTable(['Token', 'Time', 'Meter No.', 'Amount', 'Currency'], rows, 'No transactions yet.'),
+      `<div class="foot"><span class="count r">Displaying ${rows.length ? 1 : 0} to ${rows.length} of ${rows.length} items</span></div>`);
+    $('[data-export]').onclick = () => exportRows(['Token', 'Time', 'Meter No.', 'Amount', 'Currency'], rows);
+    return;
+  }
+
+  if (view === 'district') {
+    const rows = group(sale => sale.sta, key => key || '—')
+      .map(entry => [entry.label, entry.sales, entry.kwh.toFixed(2), entry.amount.toFixed(2)]);
+    pageShell('District Sales Report', `${rows.length} stations`,
+      `<button type="button" data-export>${icon('export', 'sm')} Export to Excel</button>`,
+      gridTable(['Sales Station', 'Sales', 'Units (kWh)', 'Amount'], rows, 'No sales yet.'),
+      `<div class="foot"><span class="count r">Displaying ${rows.length ? 1 : 0} to ${rows.length} of ${rows.length} items</span></div>`);
+    $('[data-export]').onclick = () => exportRows(['Sales Station', 'Sales', 'Units', 'Amount'], rows);
+    return;
+  }
+
+  // nonvending
+  const sold = new Set(sales.map(sale => sale.meter));
+  const rows = (state.libs['Account Library'] || [])
+    .filter(account => !sold.has(account[2]))
+    .map(account => [account[0], nameOf(account[1]), account[2], account[3], account[4]]);
+  pageShell('Non VendingMeter Report', `${rows.length} meters without sales`,
+    `<button type="button" data-export>${icon('export', 'sm')} Export to Excel</button>`,
+    gridTable(['Account Id', 'Customer', 'Meter No.', 'Price Categories', 'Sales Station'], rows, 'Every meter has sold at least once.'),
+    `<div class="foot"><span class="count r">Displaying ${rows.length ? 1 : 0} to ${rows.length} of ${rows.length} items</span></div>`);
+  $('[data-export]').onclick = () => exportRows(['Account Id', 'Customer', 'Meter No.', 'Price Categories', 'Sales Station'], rows);
+}
+
+/* ----------------------------------------------------------- advanced centre */
+
+function advancedPage(route) {
+  const view = route.view || 'clear-credit';
+  const meters = (state.libs['Meter Library'] || []).map(row => row[0]);
+  const options = meters.map(meter => `<option>${esc(meter)}</option>`).join('');
+
+  if (view === 'login-history') {
+    const rows = [[state.user, state.company, new Date().toLocaleString(), 'current session']];
+    pageShell('Login History', 'latest sign-in', '',
+      gridTable(['User', 'Company', 'Signed In', 'Note'], rows, 'No sign-ins recorded.'),
+      '<div class="foot"><span class="count r">Displaying 1 to 1 of 1 items</span></div>');
+    return;
+  }
+
+  const isRecord = view === 'credit-record' || view === 'tamper-record';
+  const label = {
+    'clear-credit': 'Clear Credit',
+    'clear-tamper': 'Clear Tamper',
+    'credit-record': 'Clear Credit Record',
+    'tamper-record': 'Clear Tamper Record',
+  }[view];
+
+  if (isRecord) {
+    pageShell(label, 'records returned by the meter', '',
+      gridTable(['Meter No.', 'Date', 'Value', 'Status'], [], 'No records. These are read back from a meter over the concentrator link.'),
+      '<div class="foot"><span class="count r">Displaying 0 to 0 of 0 items</span></div><div class="pane" style="flex:none"><p class="hint">' + esc(NO_LINK) + '</p></div>');
+    return;
+  }
+
+  pageShell(label, 'send a command to a meter',
+    `<button type="button" data-send>${icon('clear', 'sm')} Send</button>`,
+    `<div class="pane"><div class="pw" style="max-width:min(420px,100%)">
+      <h3>${esc(label)}</h3>
+      <label>Meter No. :</label>${meters.length ? `<select id="advMeter">${options}</select>` : '<p class="hint bad">Add a meter in the Meter Library first.</p>'}
+      <label>Reason :</label><input id="advReason" placeholder="optional note">
+      <p class="warn">${esc(NO_LINK)}</p>
+    </div></div>`);
+
+  $('[data-send]').onclick = () => toast(NO_LINK, 'bad');
+}
+
+/* ------------------------------------------------------------- remote centre */
+
+function remotePage(route) {
+  const view = route.view || 'reading';
+  const meta = {
+    reading: ['Remote Reading', 'read registers from a meter', ['Meter No.', 'Reading', 'Time', 'Status']],
+    concentrator: ['Remote Concentrator', 'gateway connection', ['Concentrator', 'Address', 'Port', 'Status']],
+    meter: ['Remote Meter', 'meter inventory on the link', ['Meter No.', 'Type', 'Last Seen', 'Status']],
+    organization: ['Remote Organization', 'grouping of remote devices', ['Group', 'Devices', 'Parent', 'Status']],
+    control: ['Remote Control', 'relay and disconnect commands', ['Meter No.', 'Command', 'Sent', 'Result']],
+  }[view] || ['Remote', '', ['Item', 'Value']];
+
+  pageShell(meta[0], meta[1],
+    `<button type="button" data-connect>${icon('refresh', 'sm')} Connect</button>`,
+    `${gridTable(meta[2], [], 'Nothing connected.')}<div class="pane" style="flex:none"><p class="warn">${esc(NO_LINK)}</p></div>`,
+    '<div class="foot"><span class="count r">Displaying 0 to 0 of 0 items</span></div>');
+
+  $('[data-connect]').onclick = () => toast(NO_LINK, 'bad');
+}
+
+/* --------------------------------------------------------- management centre */
+
+function managementPage(route) {
+  const view = route.view || 'password';
+  if (view === 'password') return passwordPage();
+
+  if (view === 'role') {
+    pageShell('Role Management', 'roles available in this build', '',
+      gridTable(['Role', 'Rights', 'Users'], [
+        ['Administrator', 'Everything, including user and password management', '1'],
+        ['Operator', 'Top-up and libraries', '0'],
+        ['Viewer', 'Reports only', '0'],
+      ], 'No roles.'),
+      '<div class="foot"><span class="count r">Displaying 1 to 3 of 3 items</span></div><div class="pane" style="flex:none"><p class="hint">Roles are shown for reference. Assigning them needs the multi-user build.</p></div>');
+    return;
+  }
+
+  if (view === 'user') {
+    pageShell('User Management', 'accounts on this installation', '',
+      gridTable(['User', 'Company', 'Role', 'Last Sign In'], [[state.user, state.company, 'Administrator', new Date().toLocaleString()]], 'No users.'),
+      '<div class="foot"><span class="count r">Displaying 1 to 1 of 1 items</span></div><div class="pane" style="flex:none"><p class="hint">This deployment keeps one account per company. Create more in a multi-user build.</p></div>');
+    return;
+  }
+
+  pageShell('Software Verion', 'about this installation', '',
+    `<div class="pane"><div class="stats">
+      <div class="stat"><span>Application</span><b>${APP_VERSION}</b></div>
+      <div class="stat"><span>Build</span><b>web</b></div>
+      <div class="stat"><span>Token engine</span><b>demo</b></div>
+      <div class="stat"><span>Signed in as</span><b>${esc(state.user)}</b></div>
+      <div class="stat"><span>Company</span><b>${esc(state.company)}</b></div>
+      <div class="stat"><span>Libraries</span><b>${Object.keys(LIBS).length}</b></div>
+    </div>
+    <p class="hint">Demo token engine: tokens have the right format but a real meter will reject them until a certified STS engine is connected.</p></div>`);
+}
+
+
 window.STS = { start, login, hasToken: () => !!TOKEN };
 })();
-
-
-
-
-
